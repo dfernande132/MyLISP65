@@ -1,4 +1,4 @@
-#include <stdio.h>
+#include "consola.h"
 #include <stdint.h>
 #include "petscii_display.h"
 #include "errores.h"
@@ -83,7 +83,7 @@ static int leer_teclado(char *destino, int max) {
 
 static void anunciar_prompt(int continuando) {
     INK(COLOR_PROMPT);
-    fputs_ascii(continuando ? MSG_PROMPT_CONTINUA : MSG_PROMPT_REPL, stdout);
+    fputs_ascii(continuando ? MSG_PROMPT_CONTINUA : MSG_PROMPT_REPL);
     INK(COLOR_ENTRADA);
 }
 
@@ -170,7 +170,7 @@ int main(void) {
             if (!EsVoid(valor)) {
                 INK(COLOR_RESULTADO);
                 PrintExpr(valor);
-                putchar('\n');
+                con_putchar('\n');
                 INK(COLOR_ENTRADA);
             }
         }
@@ -200,9 +200,9 @@ int main(void) {
     }
 
     INK(COLOR_INSTRUC);
-    putchar('\n');
-    fputs_ascii(MSG_HASTA_PRONTO, stdout);
-    putchar('\n');
+    con_putchar('\n');
+    fputs_ascii(MSG_HASTA_PRONTO);
+    con_putchar('\n');
     INK(COLOR_ENTRADA);
     return 0;
 }

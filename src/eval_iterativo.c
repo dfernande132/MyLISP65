@@ -1,4 +1,3 @@
-#include <stdio.h>
 #include "petscii_display.h"
 #include "errores.h"
 #include "eval_iterativo.h"

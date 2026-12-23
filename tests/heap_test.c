@@ -35,16 +35,16 @@ static int todo_bien = 1;
 
 static void ok_o_fallo(int condicion) {
     if (condicion) {
-        fputs_ascii(" -> OK\n", stdout);
+        fputs_ascii(" -> OK\n");
     } else {
-        fputs_ascii(" -> FALLO\n", stdout);
+        fputs_ascii(" -> FALLO\n");
         todo_bien = 0;
     }
 }
 
 static void pausa(void) {
     char basura[4];
-    fputs_ascii("\n[RETURN para seguir]\n", stdout);
+    fputs_ascii("\n[RETURN para seguir]\n");
     leer_linea(basura, 2);
 }
 
@@ -64,17 +64,17 @@ int main(void) {
      * por eso los 13 casos pasaron igual sin ella. */
     mega65_set_lowercase_charset();
 
-    fputs_ascii("MyLISP65 - prueba de heap (Etapa 1)\n\n", stdout);
+    fputs_ascii("MyLISP65 - prueba de heap (Etapa 1)\n\n");
 
     heap_ops_init();
 
     /* --- 1: tamano real de la celda y del float --- */
     tam = heap_tam_celda();
-    fputs_ascii("sizeof(Cell) = ", stdout);
+    fputs_ascii("sizeof(Cell) = ");
     print_udec((unsigned long)tam);
     ok_o_fallo(tam == 8);
 
-    fputs_ascii("sizeof(float) = ", stdout);
+    fputs_ascii("sizeof(float) = ");
     print_udec((unsigned long)sizeof(float));
     ok_o_fallo(sizeof(float) == 4);
 
@@ -82,7 +82,7 @@ int main(void) {
      * NIL_CELL tiene que ser la celda 0 (no un centinela: una celda TNIL
      * real, ver heap_ops.h) y el heap debe haber entregado exactamente
      * una celda. */
-    fputs_ascii("NIL_CELL = ", stdout);
+    fputs_ascii("NIL_CELL = ");
     print_udec((unsigned long)NIL_CELL);
     ok_o_fallo(NIL_CELL == 0 && GetTag(NIL_CELL) == TNIL && HeapNextFree() == 1);
 
@@ -90,7 +90,7 @@ int main(void) {
     a = MakeInt(111L);
     b = MakeInt(222L);
     c = MakeInt(-333L);
-    fputs_ascii("TINT 111 / 222 / -333: indices ", stdout);
+    fputs_ascii("TINT 111 / 222 / -333: indices ");
     print_udec((unsigned long)a); putchar(' ');
     print_udec((unsigned long)b); putchar(' ');
     print_udec((unsigned long)c);
@@ -103,7 +103,7 @@ int main(void) {
      * El cambio de sizeof(float) 6 -> 4 es la unica diferencia de
      * formato de celda entre el Next y este port. */
     a = MakeFloat(3.5f);
-    fputs_ascii("TFLOAT 3.5 -> ", stdout);
+    fputs_ascii("TFLOAT 3.5 -> ");
     print_float_approx(GetFloatValue(a));
     ok_o_fallo(GetFloatValue(a) == 3.5f && GetTag(a) == TFLOAT);
 
@@ -111,7 +111,7 @@ int main(void) {
     b = MakeInt(7L);
     c = MakeInt(9L);
     par = Cons(b, c);
-    fputs_ascii("TPAIR (7 . 9): car/cdr ", stdout);
+    fputs_ascii("TPAIR (7 . 9): car/cdr ");
     print_dec(GetIntValue(GetCar(par))); putchar(' ');
     print_dec(GetIntValue(GetCdr(par)));
     ok_o_fallo(GetTag(par) == TPAIR &&
@@ -125,9 +125,9 @@ int main(void) {
      * TAG-AGNOSTICOS: GetCar() sobre un TRAT devuelve su par interno. */
     rat = MakeRat(3L, 4L);
     inner = GetCar(rat);
-    fputs_ascii("TRAT 3/4 (par interno): ", stdout);
+    fputs_ascii("TRAT 3/4 (par interno): ");
     print_dec(GetIntValue(GetCar(inner)));
-    fputs_ascii(" / ", stdout);
+    fputs_ascii(" / ");
     print_dec(GetIntValue(GetCdr(inner)));
     ok_o_fallo(GetTag(rat) == TRAT && GetTag(inner) == TPAIR &&
                GetIntValue(GetCar(inner)) == 3L &&
@@ -140,7 +140,7 @@ int main(void) {
     p2 = MakeInt(2L);
     p3 = MakeInt(3L);
     clo = MakeClosure(p1, p2, p3);
-    fputs_ascii("TCLOSURE params/cuerpo/entorno: ", stdout);
+    fputs_ascii("TCLOSURE params/cuerpo/entorno: ");
     print_udec((unsigned long)GetClosureParams(clo)); putchar(' ');
     print_udec((unsigned long)GetClosureBody(clo)); putchar(' ');
     print_udec((unsigned long)GetClosureEnv(clo));
@@ -152,37 +152,37 @@ int main(void) {
     pausa();
 
     /* --- 8: TSYM, interning por NOMBRE --- */
-    fputs_ascii("InternSym X dos veces: ", stdout);
+    fputs_ascii("InternSym X dos veces: ");
     ok_o_fallo(test_ops_intern_x(&i1, &i2));
 
-    fputs_ascii("InternSym CAR vs CDR distintos: ", stdout);
+    fputs_ascii("InternSym CAR vs CDR distintos: ");
     ok_o_fallo(test_ops_intern_distintos(&i_car, &i_cdr));
 
     sim = MakeSym(i1);
-    fputs_ascii("MakeSym -> GetSymIdx: ", stdout);
+    fputs_ascii("MakeSym -> GetSymIdx: ");
     print_udec((unsigned long)GetSymIdx(sim));
     ok_o_fallo(GetTag(sim) == TSYM && GetSymIdx(sim) == i1);
 
-    fputs_ascii("nombre recuperado de symtab: ", stdout);
+    fputs_ascii("nombre recuperado de symtab: ");
     if (test_ops_nombre_es_x(GetSymIdx(sim), texto, MAXSTRLEN + 1)) {
-        fputs_ascii(texto, stdout);
+        fputs_ascii(texto);
         ok_o_fallo(1);
     } else {
-        fputs_ascii(texto, stdout);
+        fputs_ascii(texto);
         ok_o_fallo(0);
     }
 
     /* --- 9: SYMLEN = 8 significativos (comportamiento documentado) --- */
-    fputs_ascii("SYMLEN: dos nombres de 14 con 8 iguales colisionan: ", stdout);
+    fputs_ascii("SYMLEN: dos nombres de 14 con 8 iguales colisionan: ");
     ok_o_fallo(test_ops_symlen_trunca(&i1, &i2));
 
     /* --- 10: TSTRING --- */
-    fputs_ascii("TSTRING hola: ", stdout);
+    fputs_ascii("TSTRING hola: ");
     if (test_ops_string_hola(&cadena, texto, MAXSTRLEN + 1)) {
-        fputs_ascii(texto, stdout);
+        fputs_ascii(texto);
         ok_o_fallo(GetTag(cadena) == TSTRING);
     } else {
-        fputs_ascii(texto, stdout);
+        fputs_ascii(texto);
         ok_o_fallo(0);
     }
 
@@ -200,13 +200,13 @@ int main(void) {
     SetMark(a, 1);
     HeapSweep();
 
-    fputs_ascii("tras barrer, celdas libres = ", stdout);
+    fputs_ascii("tras barrer, celdas libres = ");
     print_udec((unsigned long)HeapFreeCount());
     ok_o_fallo(HeapFreeCount() > 0 && GetIntValue(a) == 555L &&
                GetTag(NIL_CELL) == TNIL);
 
     reutilizada = MakeInt(777L);
-    fputs_ascii("NewCell reutiliza indice barrido: ", stdout);
+    fputs_ascii("NewCell reutiliza indice barrido: ");
     print_udec((unsigned long)reutilizada);
     ok_o_fallo(reutilizada < HeapNextFree() && GetIntValue(reutilizada) == 777L &&
                reutilizada != a && GetIntValue(a) == 555L);
@@ -223,16 +223,16 @@ int main(void) {
      * Tarda un rato -- son 32 000 llamadas. Que tarde es informacion:
      * da una idea del coste real de una asignacion de celda. */
     heap_ops_init();
-    fputs_ascii("llenando 32000 celdas de Attic RAM...\n", stdout);
+    fputs_ascii("llenando 32000 celdas de Attic RAM...\n");
     for (i = 1; i < MAXCELL; i++) {
         (void)MakeInt(i);
         if (HeapError) break;
     }
-    fputs_ascii("celdas entregadas = ", stdout);
+    fputs_ascii("celdas entregadas = ");
     print_udec((unsigned long)HeapNextFree());
     ok_o_fallo(HeapNextFree() == MAXCELL && !HeapError);
 
-    fputs_ascii("releer celda 1 / 16000 / 31999: ", stdout);
+    fputs_ascii("releer celda 1 / 16000 / 31999: ");
     print_dec(GetIntValue((CellIdx)1)); putchar(' ');
     print_dec(GetIntValue((CellIdx)16000)); putchar(' ');
     print_dec(GetIntValue((CellIdx)31999));
@@ -243,15 +243,15 @@ int main(void) {
     /* --- 13: agotamiento detectado, no corrupcion silenciosa --- */
     HeapError = 0;
     (void)MakeInt(1L);
-    fputs_ascii("celda 32001 -> HeapError: ", stdout);
+    fputs_ascii("celda 32001 -> HeapError: ");
     ok_o_fallo(HeapError == 1 && ErrorFlag == 1);
 
     /* --- resumen --- */
     putchar('\n');
     if (todo_bien) {
-        fputs_ascii("TODAS LAS PRUEBAS OK\n", stdout);
+        fputs_ascii("TODAS LAS PRUEBAS OK\n");
     } else {
-        fputs_ascii("HAY FALLOS -- revisar arriba\n", stdout);
+        fputs_ascii("HAY FALLOS -- revisar arriba\n");
     }
 
     return 0;

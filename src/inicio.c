@@ -9,7 +9,7 @@
  * esta (la separacion entre datos y presentacion sigue siendo buena
  * idea), pero su premisa sobre los flags ya no vale. */
 
-#include <stdio.h>
+#include "consola.h"
 #include "petscii_display.h"
 #include <stdint.h>
 #include "inicio.h"
@@ -56,36 +56,36 @@ void mostrar_inicio(void) {
     *(volatile uint8_t *)0xD020UL = BORDE;
     *(volatile uint8_t *)0xD021UL = FONDO;
 
-    putchar((char)PETSCII_CLR);
+    con_putchar((char)PETSCII_CLR);
 
-    putchar('\n');
+    con_putchar('\n');
 
     if (!volcar_fichero(BANNER_FICHERO, 0)) {
         /* Sin BANNER.INI: nombre en texto plano, con la tinta del logo.
          * Mismo criterio que el respaldo "M A T H 6 5" de Math65. */
         INK(COLOR_TITULO);
-        fputs_ascii(MSG_BANNER_RESPALDO, stdout);
-        putchar('\n');
+        fputs_ascii(MSG_BANNER_RESPALDO);
+        con_putchar('\n');
         INK(COLOR_ENTRADA);
     }
 
-    putchar('\n');
+    con_putchar('\n');
 
     /* Subtitulo: es la linea que dice QUE es esto, asi que va en la
      * tinta de mas contraste de la pantalla (blanco sobre gris oscuro,
      * 7.08). */
     INK(COLOR_SUBTITULO);
-    fputs_ascii(MSG_TITULO, stdout);
-    putchar('\n');
+    fputs_ascii(MSG_TITULO);
+    con_putchar('\n');
 
     /* Sello: etapa y procedencia. Es metadato -- se lee una vez y no
      * debe competir con el subtitulo, de ahi el gris claro (3.72). */
     INK(COLOR_VERSION);
-    fputs_ascii(MSG_VERSION, stdout);
-    putchar('\n');
+    fputs_ascii(MSG_VERSION);
+    con_putchar('\n');
     INK(COLOR_COPYRIGHT);
-    fputs_ascii(MSG_COPYRIGHT, stdout);
-    putchar('\n');
+    fputs_ascii(MSG_COPYRIGHT);
+    con_putchar('\n');
 
     /* ---------------------------------------------------------------
      * Velocidad de CPU (1.1). Se LEE del hardware, no se da por supuesta.
@@ -105,17 +105,17 @@ void mostrar_inicio(void) {
      * Va en la tinta del metadato, con la version y el copyright.
      * --------------------------------------------------------------- */
     INK(COLOR_VERSION);
-    fputs_ascii(MSG_CPU_PREFIJO, stdout);
+    fputs_ascii(MSG_CPU_PREFIJO);
     if (*(volatile uint8_t *)0xD054UL & 0x40) {
-        fputs_ascii(MSG_CPU_VFAST, stdout);
+        fputs_ascii(MSG_CPU_VFAST);
     } else if (*(volatile uint8_t *)0xD031UL & 0x40) {
-        fputs_ascii(MSG_CPU_FAST, stdout);
+        fputs_ascii(MSG_CPU_FAST);
     } else {
-        fputs_ascii(MSG_CPU_LENTA, stdout);
+        fputs_ascii(MSG_CPU_LENTA);
     }
-    putchar('\n');
+    con_putchar('\n');
 
-    putchar('\n');
+    con_putchar('\n');
 
     /* Instrucciones: es lo unico que un usuario nuevo TIENE que leer,
      * asi que van tambien en la tinta fuerte, no en COLOR_INSTRUC
@@ -123,11 +123,11 @@ void mostrar_inicio(void) {
      * esta porque main.c lo usa para otras cosas -- ver la nota de
      * colors.h. */
     INK(COLOR_SUBTITULO);
-    fputs_ascii(MSG_INSTRUCCIONES, stdout);
-    putchar('\n');
-    fputs_ascii(MSG_ESCRIBE_BYE, stdout);
-    putchar('\n');
-    putchar('\n');
+    fputs_ascii(MSG_INSTRUCCIONES);
+    con_putchar('\n');
+    fputs_ascii(MSG_ESCRIBE_BYE);
+    con_putchar('\n');
+    con_putchar('\n');
 
     INK(COLOR_ENTRADA);
 }

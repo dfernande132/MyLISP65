@@ -1,4 +1,5 @@
-#include <stdio.h>
+#include <stddef.h>
+#include "consola.h"
 #include "load.h"
 #include "fileio.h"
 #include "lexer.h"
@@ -79,9 +80,9 @@ void DoLoad(const char *nombre) {
     cargando = 1;
 
     INK(COLOR_INSTRUC);
-    fputs_ascii(MSG_CARGANDO, stdout);
-    fputs_ascii(nombre_disco, stdout);
-    putchar('\n');
+    fputs_ascii(MSG_CARGANDO);
+    fputs_ascii(nombre_disco);
+    con_putchar('\n');
     INK(COLOR_ENTRADA);
 
     /* El bucle es el del REPL (main.c), no el del Next, y a proposito:
@@ -144,7 +145,7 @@ void DoLoad(const char *nombre) {
             if (!EsVoid(valor)) {
                 INK(COLOR_RESULTADO);
                 PrintExpr(valor);
-                putchar('\n');
+                con_putchar('\n');
                 INK(COLOR_ENTRADA);
             }
         }
@@ -175,7 +176,7 @@ void DoLoad(const char *nombre) {
     cargando = 0;
 
     INK(COLOR_INSTRUC);
-    fputs_ascii(MSG_CARGA_COMPLETADA, stdout);
-    putchar('\n');
+    fputs_ascii(MSG_CARGA_COMPLETADA);
+    con_putchar('\n');
     INK(COLOR_ENTRADA);
 }

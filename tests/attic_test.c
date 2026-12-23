@@ -41,7 +41,7 @@ static int todo_bien = 1;
 
 static void pausa(void) {
     char basura[4];
-    fputs_ascii("\n[RETURN]\n", stdout);
+    fputs_ascii("\n[RETURN]\n");
     leer_linea(basura, 2);
 }
 
@@ -54,19 +54,19 @@ int main(void) {
 
     heap_tamanos(&t_celda, &t_str, &t_sym);
 
-    fputs_ascii("ARITMETICA DE ATTIC RAM\n", stdout);
-    fputs_ascii("sizeof celda/str/sym = ", stdout);
+    fputs_ascii("ARITMETICA DE ATTIC RAM\n");
+    fputs_ascii("sizeof celda/str/sym = ");
     print_udec((unsigned long)t_celda); putchar('/');
     print_udec((unsigned long)t_str);   putchar('/');
     print_udec((unsigned long)t_sym);   putchar('\n');
-    fputs_ascii("attic.h supone       = ", stdout);
+    fputs_ascii("attic.h supone       = ");
     print_udec((unsigned long)TAM_CELDA_ATTIC);   putchar('/');
     print_udec((unsigned long)TAM_STRSLOT_ATTIC); putchar('/');
     print_udec((unsigned long)TAM_SYMSLOT_ATTIC); putchar('\n');
     pausa();
 
     /* --- desplazamiento REAL de cada ranura de TEXTOS --- */
-    fputs_ascii("STRTAB  i: real / esperado\n", stdout);
+    fputs_ascii("STRTAB  i: real / esperado\n");
     base = (unsigned long)ATTIC_STRTAB;
     for (i = 0; i < N_INDICES; i++) {
         real = strtab_dir(i);
@@ -75,12 +75,12 @@ int main(void) {
         esperado = esperado * (unsigned long)t_str;
 
         print_udec((unsigned long)i);
-        fputs_ascii(": ", stdout);
+        fputs_ascii(": ");
         print_udec(real);
         putchar('/');
         print_udec(esperado);
         if (real != esperado) {
-            fputs_ascii(" ***", stdout);
+            fputs_ascii(" ***");
             todo_bien = 0;
         }
         putchar('\n');
@@ -88,7 +88,7 @@ int main(void) {
     pausa();
 
     /* --- desplazamiento REAL de cada ranura de SIMBOLOS --- */
-    fputs_ascii("SYMTAB  i: real / esperado\n", stdout);
+    fputs_ascii("SYMTAB  i: real / esperado\n");
     base = (unsigned long)ATTIC_SYMTAB;
     for (i = 0; i < N_INDICES; i++) {
         real = symtab_dir(i);
@@ -97,20 +97,20 @@ int main(void) {
         esperado = esperado * (unsigned long)t_sym;
 
         print_udec((unsigned long)i);
-        fputs_ascii(": ", stdout);
+        fputs_ascii(": ");
         print_udec(real);
         putchar('/');
         print_udec(esperado);
         if (real != esperado) {
-            fputs_ascii(" ***", stdout);
+            fputs_ascii(" ***");
             todo_bien = 0;
         }
         putchar('\n');
     }
 
-    fputs_ascii("\n", stdout);
+    fputs_ascii("\n");
     fputs_ascii(todo_bien ? "DIRECCIONES CORRECTAS\n"
-                          : "*** DIRECCIONES MAL CALCULADAS ***\n", stdout);
+                          : "*** DIRECCIONES MAL CALCULADAS ***\n");
     pausa();
     return 0;
 }

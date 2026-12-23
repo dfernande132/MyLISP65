@@ -33,7 +33,7 @@ static int n_casos = 0;
 
 static void pausa(void) {
     char basura[4];
-    fputs_ascii("\n[RETURN para seguir]\n", stdout);
+    fputs_ascii("\n[RETURN para seguir]\n");
     leer_linea(basura, 2);
 }
 
@@ -45,8 +45,8 @@ static void caso(const char *texto, const char *esperado) {
     CellIdx raiz, valor;
 
     n_casos++;
-    fputs_ascii(texto, stdout);
-    fputs_ascii(" => ", stdout);
+    fputs_ascii(texto);
+    fputs_ascii(" => ");
 
     parser_init();
     ErrorFlag = 0;
@@ -56,32 +56,32 @@ static void caso(const char *texto, const char *esperado) {
     raiz = ParseExpr();
 
     if (ErrorFlag) {
-        fputs_ascii("<error de parseo>", stdout);
+        fputs_ascii("<error de parseo>");
         todo_bien = 0;
     } else {
         valor = Eval(raiz, GlobalEnv);
         if (EvalError) {
-            fputs_ascii("<error de eval>", stdout);
+            fputs_ascii("<error de eval>");
         } else if (!EsVoid(valor)) {
             PrintExpr(valor);
         }
     }
 
-    fputs_ascii("   [", stdout);
-    fputs_ascii(esperado, stdout);
-    fputs_ascii("]\n", stdout);
+    fputs_ascii("   [");
+    fputs_ascii(esperado);
+    fputs_ascii("]\n");
     INK(COLOR_ENTRADA);
 }
 
 int main(void) {
     mega65_set_lowercase_charset();
-    fputs_ascii("MyLISP65 - evaluador iterativo (Etapa 3a)\n\n", stdout);
+    fputs_ascii("MyLISP65 - evaluador iterativo (Etapa 3a)\n\n");
 
     heap_ops_init();
     parser_init();
     eval_init();
 
-    fputs_ascii("-- aritmetica exacta --\n", stdout);
+    fputs_ascii("-- aritmetica exacta --\n");
     caso("(+ 1 2)",        "3");
     caso("(- 5 3)",        "2");
     caso("(* 6 7)",        "42");
@@ -98,7 +98,7 @@ int main(void) {
 
     pausa();
 
-    fputs_ascii("-- comparadores e igualdad --\n", stdout);
+    fputs_ascii("-- comparadores e igualdad --\n");
     caso("(= 3 3.0)",      "T");
     caso("(EQUAL 3 3.0)",  "NIL");
     caso("(EQUAL 1/2 1/2)","T");
@@ -106,7 +106,7 @@ int main(void) {
     caso("(< 2 3)",        "T");
     caso("(>= 3 3)",       "T");
 
-    fputs_ascii("-- listas y predicados --\n", stdout);
+    fputs_ascii("-- listas y predicados --\n");
     caso("(QUOTE (1 2 3))",       "(1 2 3)");
     caso("(CAR (QUOTE (1 2 3)))", "1");
     caso("(CDR (QUOTE (1 2 3)))", "(2 3)");
@@ -121,7 +121,7 @@ int main(void) {
 
     pausa();
 
-    fputs_ascii("-- formas especiales --\n", stdout);
+    fputs_ascii("-- formas especiales --\n");
     caso("(IF T 1 2)",              "1");
     caso("(IF NIL 1 2)",            "2");
     caso("(IF NIL 1)",              "NIL");
@@ -132,7 +132,7 @@ int main(void) {
     caso("(PROGN 1 2 3)",           "3");
     caso("(LET ((X 1) (Y 2)) (+ X Y))", "3");
 
-    fputs_ascii("-- definiciones y clausuras --\n", stdout);
+    fputs_ascii("-- definiciones y clausuras --\n");
     caso("(DEFINE A 10)",           "A");
     caso("A",                       "10");
     caso("(DEFUN DOBLE (X) (* X 2))", "DOBLE");
@@ -150,7 +150,7 @@ int main(void) {
      * en decisiones 3.10), asi que si (CUENTA 500) funciona queda
      * demostrado que la profundidad de un programa LISP NO pasa por la
      * pila de la CPU -- que es la tesis entera del port. */
-    fputs_ascii("-- recursion de usuario profunda --\n", stdout);
+    fputs_ascii("-- recursion de usuario profunda --\n");
     caso("(DEFUN CUENTA (N) (IF (= N 0) 0 (+ 1 (CUENTA (- N 1)))))", "CUENTA");
     caso("(CUENTA 10)",   "10");
     caso("(CUENTA 100)",  "100");
@@ -158,7 +158,7 @@ int main(void) {
     caso("(DEFUN FACT (N) (IF (= N 0) 1 (* N (FACT (- N 1)))))", "FACT");
     caso("(FACT 10)",     "3628800");
 
-    fputs_ascii("profundidad maxima de la pila de tareas: ", stdout);
+    fputs_ascii("profundidad maxima de la pila de tareas: ");
     print_udec((unsigned long)PilaTareasProfundidadMaxima);
     putchar('\n');
 
@@ -169,7 +169,7 @@ int main(void) {
      * construye con recursion LISP (que vive en la pila de tareas, no en
      * la de la CPU), asi que la lista larga no pasa por el parser ni por
      * su guard de profundidad. */
-    fputs_ascii("-- listas largas (APPEND y EQUAL iterativos) --\n", stdout);
+    fputs_ascii("-- listas largas (APPEND y EQUAL iterativos) --\n");
     caso("(DEFUN RANGO (N) (IF (= N 0) NIL (CONS N (RANGO (- N 1)))))", "RANGO");
     caso("(CAR (RANGO 100))",                        "100");
     caso("(EQUAL (RANGO 100) (RANGO 100))",          "T");
@@ -177,22 +177,22 @@ int main(void) {
     caso("(CAR (APPEND (RANGO 100) (QUOTE (0))))",   "100");
     caso("(EQUAL (APPEND (RANGO 100) NIL) (RANGO 100))", "T");
 
-    fputs_ascii("-- orden superior con simbolo citado --\n", stdout);
+    fputs_ascii("-- orden superior con simbolo citado --\n");
     caso("(DEFUN APLICA (F V) (F V))", "APLICA");
     caso("(APLICA (QUOTE DOBLE) 4)",   "8");
 
-    fputs_ascii("-- estado --\n", stdout);
+    fputs_ascii("-- estado --\n");
     caso("(STATUS)", "(tres lineas de tablas)");
     caso("(CLEAN)",  "(aviso: no disponible aun)");
 
     putchar('\n');
-    fputs_ascii("casos ejecutados: ", stdout);
+    fputs_ascii("casos ejecutados: ");
     print_udec((unsigned long)n_casos);
     putchar('\n');
     if (todo_bien) {
-        fputs_ascii("sin errores de parseo\n", stdout);
+        fputs_ascii("sin errores de parseo\n");
     } else {
-        fputs_ascii("HUBO ERRORES DE PARSEO -- revisar arriba\n", stdout);
+        fputs_ascii("HUBO ERRORES DE PARSEO -- revisar arriba\n");
     }
     return 0;
 }

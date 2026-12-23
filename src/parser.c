@@ -9,7 +9,6 @@
  * esta (la separacion entre datos y presentacion sigue siendo buena
  * idea), pero su premisa sobre los flags ya no vale. */
 
-#include <stdio.h>
 #include "lexer.h"
 #include "parser.h"
 #include "racional.h"

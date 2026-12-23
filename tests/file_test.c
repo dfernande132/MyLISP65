@@ -45,7 +45,7 @@ static const char *NOMBRES[2] = {
 
 static void pausa(void) {
     char basura[4];
-    fputs_ascii("\n[RETURN para seguir]\n", stdout);
+    fputs_ascii("\n[RETURN para seguir]\n");
     leer_linea(basura, 2);
 }
 
@@ -76,9 +76,9 @@ static void volcar_bytes(void) {
         putchar('\n');
     }
 
-    fputs_ascii("leidos ", stdout);
+    fputs_ascii("leidos ");
     print_udec((unsigned long)n);
-    fputs_ascii(" de 14 esperados\n", stdout);
+    fputs_ascii(" de 14 esperados\n");
 }
 
 int main(void) {
@@ -89,65 +89,65 @@ int main(void) {
 
     mega65_set_lowercase_charset();
 
-    fputs_ascii("MyLISP65 - arnes de fileio (Etapa 6)\n", stdout);
-    fputs_ascii("PRUEBA.TXT, dev 8, 14 bytes\n\n", stdout);
+    fputs_ascii("MyLISP65 - arnes de fileio (Etapa 6)\n");
+    fputs_ascii("PRUEBA.TXT, dev 8, 14 bytes\n\n");
 
     /* --- FASE 1: que forma del nombre abre --- */
     for (i = 0; i < 2; i++) {
-        fputs_ascii(NOMBRES[i], stdout);
-        fputs_ascii(" -> ", stdout);
+        fputs_ascii(NOMBRES[i]);
+        fputs_ascii(" -> ");
         if (fichero_abrir(NOMBRES[i], FICHERO_DISPOSITIVO_D81)) {
-            fputs_ascii("ABRE\n", stdout);
+            fputs_ascii("ABRE\n");
             if (bueno < 0) {
                 bueno = i;
             }
             fichero_cerrar();
         } else {
-            fputs_ascii("no (st ", stdout);
+            fputs_ascii("no (st ");
             print_udec((unsigned long)fichero_ultimo_estado());
-            fputs_ascii(")\n", stdout);
+            fputs_ascii(")\n");
         }
     }
 
     if (bueno < 0) {
-        fputs_ascii("\nninguna forma abre. disco puesto?\n", stdout);
+        fputs_ascii("\nninguna forma abre. disco puesto?\n");
         pausa();
         return 0;
     }
 
     /* --- FASE 2: bytes crudos, con el estado de cada uno --- */
     pausa();
-    fputs_ascii("FASE 2 - bytes  formato byte(st)\n", stdout);
+    fputs_ascii("FASE 2 - bytes  formato byte(st)\n");
     if (fichero_abrir(NOMBRES[bueno], FICHERO_DISPOSITIVO_D81)) {
         volcar_bytes();
         fichero_cerrar();
     } else {
-        fputs_ascii("no reabre\n", stdout);
+        fputs_ascii("no reabre\n");
     }
-    fputs_ascii("esperado 65 90 97 122 48 57 10\n", stdout);
-    fputs_ascii("         40 43 32 49 32 50 41\n", stdout);
+    fputs_ascii("esperado 65 90 97 122 48 57 10\n");
+    fputs_ascii("         40 43 32 49 32 50 41\n");
 
     /* --- FASE 3: el troceado en lineas, que es lo que LOAD usara --- */
     pausa();
-    fputs_ascii("FASE 3 - lineas, entre corchetes\n", stdout);
+    fputs_ascii("FASE 3 - lineas, entre corchetes\n");
     if (fichero_abrir(NOMBRES[bueno], FICHERO_DISPOSITIVO_D81)) {
         nl = 0;
         while (nl < MAX_LINEAS && fichero_leer_linea(linea, TAM_LINEA)) {
             nl++;
             print_udec((unsigned long)nl);
             putchar('[');
-            fputs_ascii(linea, stdout);
+            fputs_ascii(linea);
             putchar(']');
             putchar('\n');
         }
         fichero_cerrar();
-        fputs_ascii("lineas ", stdout);
+        fputs_ascii("lineas ");
         print_udec((unsigned long)nl);
-        fputs_ascii(" de 2 esperadas\n", stdout);
+        fputs_ascii(" de 2 esperadas\n");
     } else {
-        fputs_ascii("no reabre\n", stdout);
+        fputs_ascii("no reabre\n");
     }
-    fputs_ascii("esperado 1[AZaz09] 2[(+ 1 2)]\n", stdout);
+    fputs_ascii("esperado 1[AZaz09] 2[(+ 1 2)]\n");
 
     pausa();
     return 0;

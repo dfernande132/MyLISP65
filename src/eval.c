@@ -1,4 +1,4 @@
-#include <stdio.h>
+#include "consola.h"
 #include "petscii_display.h"
 #include "attic.h"
 #include "errores.h"
@@ -245,13 +245,13 @@ static unsigned long celdas_vivas(void) {
  * el GC automatico es mudo, pero (CLEAN) lo pide el usuario a proposito
  * y quiere ver el resultado. Ver decisiones 7.15. */
 static void mostrar_clean(const char *etiqueta) {
-    fputs_ascii(etiqueta, stdout);
+    fputs_ascii(etiqueta);
     print_udec(celdas_vivas());
-    fputs_ascii(MSG_CLEAN_CELDAS, stdout);
+    fputs_ascii(MSG_CLEAN_CELDAS);
     print_dec(LiveUsagePercent());
-    fputs_ascii("%) nstrs=", stdout);
+    fputs_ascii("%) nstrs=");
     print_udec((unsigned long)nstrs);
-    putchar('\n');
+    con_putchar('\n');
 }
 
 /* 1.1: los comandos que imprimen ellos mismos (STATUS, CLEAN, NEW,
@@ -266,37 +266,37 @@ static void mostrar_clean(const char *etiqueta) {
 CellIdx EvalStatus(void) {
     INK(COLOR_INSTRUC);
 
-    fputs_ascii(MSG_STATUS_HEAP, stdout);
+    fputs_ascii(MSG_STATUS_HEAP);
     print_udec((unsigned long)HeapNextFree());
-    putchar('/');
+    con_putchar('/');
     print_udec((unsigned long)MAXCELL);
-    fputs_ascii(" (", stdout);
+    fputs_ascii(" (");
     print_dec(LiveUsagePercent());
-    fputs_ascii(MSG_STATUS_VIVAS, stdout);
+    fputs_ascii(MSG_STATUS_VIVAS);
     print_udec(celdas_vivas());
-    fputs_ascii(")", stdout);
-    putchar('\n');
+    fputs_ascii(")");
+    con_putchar('\n');
 
-    fputs_ascii(MSG_STATUS_SIMBOLOS, stdout);
+    fputs_ascii(MSG_STATUS_SIMBOLOS);
     print_udec((unsigned long)nsyms);
-    putchar('/');
+    con_putchar('/');
     print_udec((unsigned long)MAXSYM);
-    putchar('\n');
+    con_putchar('\n');
 
-    fputs_ascii(MSG_STATUS_STRINGS, stdout);
+    fputs_ascii(MSG_STATUS_STRINGS);
     print_udec((unsigned long)nstrs);
-    putchar('/');
+    con_putchar('/');
     print_udec((unsigned long)MAXSTR);
-    putchar('\n');
+    con_putchar('\n');
 
 #ifndef SIN_GC
     /* El GC es mudo por decision (ver EvalClean). Esta linea es lo unico
      * que lo hace visible. */
-    fputs_ascii(MSG_STATUS_GC, stdout);
+    fputs_ascii(MSG_STATUS_GC);
     print_udec((unsigned long)GCVeces);
-    fputs_ascii(MSG_STATUS_GC_ULTIMA, stdout);
+    fputs_ascii(MSG_STATUS_GC_ULTIMA);
     print_dec(GCUltimaRecuperadas);
-    putchar('\n');
+    con_putchar('\n');
 #endif
 
     /* Picos de las CUATRO rutas de profundidad acotada del interprete.
@@ -304,21 +304,21 @@ CellIdx EvalStatus(void) {
      * es la pila de tareas en Attic RAM, que no toca la pila de C. Se
      * imprimen juntos porque juntos son la respuesta a "que tope hay
      * que poner", y sueltos no dicen nada. */
-    fputs_ascii(MSG_STATUS_PICOS, stdout);
+    fputs_ascii(MSG_STATUS_PICOS);
     print_udec((unsigned long)ParserPicoSesion);
-    fputs_ascii("/", stdout);
+    fputs_ascii("/");
     print_udec((unsigned long)ParserTope);
-    fputs_ascii(" print ", stdout);
+    fputs_ascii(" print ");
     print_udec((unsigned long)PrinterProfundidadMaxima);
-    fputs_ascii(" eval ", stdout);
+    fputs_ascii(" eval ");
     print_udec((unsigned long)EvalProfundidadMaxima);
-    fputs_ascii("/", stdout);
+    fputs_ascii("/");
     print_udec((unsigned long)EvalTope);
-    fputs_ascii(MSG_STATUS_TAREAS, stdout);
+    fputs_ascii(MSG_STATUS_TAREAS);
     print_udec((unsigned long)PilaTareasProfundidadMaxima);
-    fputs_ascii("/", stdout);
+    fputs_ascii("/");
     print_udec((unsigned long)MAX_TAREAS_ATTIC);
-    putchar('\n');
+    con_putchar('\n');
 
     INK(COLOR_ENTRADA);
     return MakeSym(SYM_VOID);
@@ -331,8 +331,8 @@ CellIdx EvalClean(void) {
     /* TEMPORAL, Etapa 3a: el recolector llega en la Etapa 5. Se avisa en
      * vez de callar, para que una prueba que dependa del GC no parezca
      * que ha funcionado. Se quita definiendo el GC, no tocando esto. */
-    fputs_ascii(MSG_NO_DISPONIBLE, stdout);
-    putchar('\n');
+    fputs_ascii(MSG_NO_DISPONIBLE);
+    con_putchar('\n');
 #else
     /* Celdas VIVAS ademas del porcentaje. Con MAXCELL=32000, un 1% son
      * 320 celdas: todo lo que hay por debajo se ve como "0%", que fue
@@ -376,7 +376,7 @@ CellIdx EvalNew(void) {
     char confirm[16];
 
     INK(COLOR_INSTRUC);
-    fputs_ascii(MSG_NEW_CONFIRMAR, stdout);
+    fputs_ascii(MSG_NEW_CONFIRMAR);
     /* La respuesta la escribe el usuario: su tinta, no la del programa. */
     INK(COLOR_ENTRADA);
     /* leer_linea() (input.c) en vez de fgets(): fgets acaba en CHRIN,
@@ -388,8 +388,8 @@ CellIdx EvalNew(void) {
     if (confirm[0] == 's' || confirm[0] == 'S' ||
         confirm[0] == 'y' || confirm[0] == 'Y') {
         INK(COLOR_INSTRUC);
-        fputs_ascii(MSG_NEW_REINICIANDO, stdout);
-        putchar('\n');
+        fputs_ascii(MSG_NEW_REINICIANDO);
+        con_putchar('\n');
         heap_ops_init();
         parser_init();
         parser_reset_pico();   /* (NEW) rearranca: los picos de la sesion
@@ -397,8 +397,8 @@ CellIdx EvalNew(void) {
         eval_init();
     } else {
         INK(COLOR_INSTRUC);
-        fputs_ascii(MSG_NEW_CANCELADO, stdout);
-        putchar('\n');
+        fputs_ascii(MSG_NEW_CANCELADO);
+        con_putchar('\n');
     }
     INK(COLOR_ENTRADA);
     return MakeSym(SYM_VOID);
@@ -418,8 +418,8 @@ CellIdx EvalSymbols(void) {
         symcell = GetCar(binding);
         if (GetTag(symcell) == TSYM) {
             SymtabGet(GetSymIdx(symcell), nombre);
-            fputs_ascii(nombre, stdout);
-            putchar('\n');
+            fputs_ascii(nombre);
+            con_putchar('\n');
         }
         frame = GetCdr(frame);
     }
@@ -762,7 +762,7 @@ CellIdx AplicarBuiltin(unsigned int sym, CellIdx args) {
            trazas de depuracion dentro de recursion */
         INK(COLOR_RESULTADO);
         PrintExpr(GetCar(args));
-        putchar('\n');
+        con_putchar('\n');
         return GetCar(args);
     }
 
@@ -775,7 +775,7 @@ CellIdx AplicarBuiltin(unsigned int sym, CellIdx args) {
         if (GetTag(val) == TSTRING) {
             char texto[MAXSTRLEN + 1];
             StrtabGet(GetStrIdx(val), texto);
-            fputs_ascii(texto, stdout);
+            fputs_ascii(texto);
         } else {
             PrintExpr(val);
         }
@@ -783,7 +783,7 @@ CellIdx AplicarBuiltin(unsigned int sym, CellIdx args) {
     }
 
     if (sym == SYM_NEWLINE) {
-        putchar('\n');
+        con_putchar('\n');
         return MakeSym(SYM_VOID);
     }
 

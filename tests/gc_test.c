@@ -29,7 +29,7 @@ static int n_casos = 0;
 
 static void pausa(void) {
     char basura[4];
-    fputs_ascii("\n[RETURN para seguir]\n", stdout);
+    fputs_ascii("\n[RETURN para seguir]\n");
     leer_linea(basura, 2);
 }
 
@@ -49,40 +49,40 @@ static CellIdx evaluar(const char *texto) {
 static void caso(const char *texto, const char *esperado) {
     CellIdx valor;
     n_casos++;
-    fputs_ascii(texto, stdout);
-    fputs_ascii(" => ", stdout);
+    fputs_ascii(texto);
+    fputs_ascii(" => ");
     valor = evaluar(texto);
-    if (EvalError)      fputs_ascii("<error de eval>", stdout);
+    if (EvalError)      fputs_ascii("<error de eval>");
     else if (!EsVoid(valor)) PrintExpr(valor);
-    fputs_ascii("   [", stdout);
-    fputs_ascii(esperado, stdout);
-    fputs_ascii("]\n", stdout);
+    fputs_ascii("   [");
+    fputs_ascii(esperado);
+    fputs_ascii("]\n");
     INK(COLOR_ENTRADA);
 }
 
 static void estado(const char *etiqueta) {
-    fputs_ascii(etiqueta, stdout);
-    fputs_ascii(" vivas=", stdout);
+    fputs_ascii(etiqueta);
+    fputs_ascii(" vivas=");
     print_udec((unsigned long)HeapNextFree() - (unsigned long)HeapFreeCount());
-    fputs_ascii("  libres=", stdout);
+    fputs_ascii("  libres=");
     print_udec((unsigned long)HeapFreeCount());
-    fputs_ascii("  ocupacion=", stdout);
+    fputs_ascii("  ocupacion=");
     print_dec(LiveUsagePercent());
-    fputs_ascii("%  strings=", stdout);
+    fputs_ascii("%  strings=");
     print_udec((unsigned long)nstrs);
     putchar('\n');
 }
 
 int main(void) {
     mega65_set_lowercase_charset();
-    fputs_ascii("MyLISP65 - recolector de basura (Etapa 5)\n\n", stdout);
+    fputs_ascii("MyLISP65 - recolector de basura (Etapa 5)\n\n");
 
     heap_ops_init();
     parser_init();
     eval_init();
 
     /* ---- 1: recuperar basura pura ---- */
-    fputs_ascii("-- 1. basura pura --\n", stdout);
+    fputs_ascii("-- 1. basura pura --\n");
     estado("antes de generar:");
     caso("(DEFUN RANGO (N) (IF (= N 0) NIL (CONS N (RANGO (- N 1)))))", "RANGO");
     caso("(CAR (RANGO 200))", "200");   /* la lista entera queda huerfana */
@@ -90,7 +90,7 @@ int main(void) {
     estado("tras generar:  ");
     CollectGarbage(T_CELL, GlobalEnv);
     estado("tras recolectar:");
-    fputs_ascii("profundidad de la pila de marcado: ", stdout);
+    fputs_ascii("profundidad de la pila de marcado: ");
     print_udec((unsigned long)GCProfundidadMaxima);
     putchar('\n');
 
@@ -100,12 +100,12 @@ int main(void) {
      * Una lista de 300 elementos VIVA en el momento del GC. La MarkCell
      * del Next recursaba una vez por elemento; con 84 marcos de techo,
      * esto la habria colgado sin aviso. */
-    fputs_ascii("-- 2. lista LARGA viva durante el GC (recursion por CDR) --\n", stdout);
+    fputs_ascii("-- 2. lista LARGA viva durante el GC (recursion por CDR) --\n");
     caso("(DEFINE LARGA (RANGO 300))", "LARGA");
     caso("(CAR LARGA)", "300");
     CollectGarbage(T_CELL, GlobalEnv);
     estado("tras recolectar:");
-    fputs_ascii("profundidad de la pila de marcado: ", stdout);
+    fputs_ascii("profundidad de la pila de marcado: ");
     print_udec((unsigned long)GCProfundidadMaxima);
     putchar('\n');
     caso("(CAR LARGA)", "300");
@@ -116,12 +116,12 @@ int main(void) {
     /* ---- 3: estructura ANIDADA viva (recursion por CAR) ----
      * (ANIDA 100) construye ((((...)))) de 100 niveles. Es la otra
      * direccion de recursion, la que el bucle sobre CDR no cubriria. */
-    fputs_ascii("-- 3. estructura ANIDADA viva durante el GC (recursion por CAR) --\n", stdout);
+    fputs_ascii("-- 3. estructura ANIDADA viva durante el GC (recursion por CAR) --\n");
     caso("(DEFUN ANIDA (N) (IF (= N 0) NIL (CONS (ANIDA (- N 1)) NIL)))", "ANIDA");
     caso("(DEFINE HONDA (ANIDA 100))", "HONDA");
     CollectGarbage(T_CELL, GlobalEnv);
     estado("tras recolectar:");
-    fputs_ascii("profundidad de la pila de marcado: ", stdout);
+    fputs_ascii("profundidad de la pila de marcado: ");
     print_udec((unsigned long)GCProfundidadMaxima);
     putchar('\n');
     caso("(EQUAL HONDA (ANIDA 100))", "T");
@@ -133,12 +133,12 @@ int main(void) {
      * recursiva, disparar el GC en un contexto de C mas anidado se
      * colgaba. Su v1.0 quito la guardia asumiendo el riesgo. Aqui debe
      * funcionar sin mas, porque el marcado ya no usa la pila de C. */
-    fputs_ascii("-- 4. (CLEAN) anidado dentro de una evaluacion --\n", stdout);
+    fputs_ascii("-- 4. (CLEAN) anidado dentro de una evaluacion --\n");
     caso("(PROGN (CLEAN) 42)", "42");
     caso("(CAR LARGA)", "300");
 
     /* ---- 5: strtab se compacta ---- */
-    fputs_ascii("-- 5. compactacion de la tabla de textos --\n", stdout);
+    fputs_ascii("-- 5. compactacion de la tabla de textos --\n");
     caso("(STRCAT (QUOTE AB) (QUOTE CD))", "\"ABCD\"");
     caso("(STRCAT (QUOTE EF) (QUOTE GH))", "\"EFGH\"");
     estado("con textos huerfanos:");
@@ -146,13 +146,13 @@ int main(void) {
     estado("tras recolectar: ");
 
     /* ---- 6: el umbral ---- */
-    fputs_ascii("-- 6. umbral de disparo --\n", stdout);
-    fputs_ascii("DeberiaDispararseGC(80) ahora = ", stdout);
+    fputs_ascii("-- 6. umbral de disparo --\n");
+    fputs_ascii("DeberiaDispararseGC(80) ahora = ");
     print_udec((unsigned long)DeberiaDispararseGC(80));
-    fputs_ascii("   (0 = no hace falta)\n", stdout);
+    fputs_ascii("   (0 = no hace falta)\n");
 
     putchar('\n');
-    fputs_ascii("casos ejecutados: ", stdout);
+    fputs_ascii("casos ejecutados: ");
     print_udec((unsigned long)n_casos);
     putchar('\n');
     return 0;

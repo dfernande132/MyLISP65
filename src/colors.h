@@ -1,7 +1,7 @@
 #ifndef COLORS_H
 #define COLORS_H
 
-#include <stdio.h>
+#include "consola.h"
 
 /* =========================================================================
  * MyLISP65 - Color de pantalla (Etapa 0)
@@ -70,7 +70,7 @@
  * mostrar_inicio() (inicio.c). El print_banner() de repl.c del Next
  * llamaba a PAPER(COLOR_FONDO) -- al portar repl.c en la Etapa 4, esa
  * llamada desaparece porque mostrar_inicio() ya lo hizo. */
-#define INK(c) putchar((char)(c))
+#define INK(c) con_putchar((char)(c))
 
 /* --- los cuatro roles de MyLISP, mas los del banner --- */
 #define COLOR_ENTRADA     TINTA_BLANCO     /* 1.1: era VERDE_CLARO. 7.08 */

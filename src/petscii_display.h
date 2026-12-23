@@ -12,7 +12,6 @@
  * esta (la separacion entre datos y presentacion sigue siendo buena
  * idea), pero su premisa sobre los flags ya no vale. */
 
-#include <stdio.h>
 
 /* =========================================================================
  * Math65 - Traduccion ASCII -> pantalla (Hito 0)
@@ -42,7 +41,7 @@ char ascii_a_petscii_pantalla(char c);
  * antes de mostrarlo -- para cadenas ASCII reales en tiempo de
  * ejecucion, nunca para literales de codigo fuente (esos ya llevan el
  * flag del compilador en el fichero que los declara). */
-void fputs_ascii(const char *s, FILE *out);
+void fputs_ascii(const char *s);
 
 /* -------------------------------------------------------------------------
  * AÑADIDO EN MyLISP65 -- no existe en petscii_display.h de Math65, donde

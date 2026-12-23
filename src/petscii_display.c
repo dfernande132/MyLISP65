@@ -10,6 +10,7 @@
  * idea), pero su premisa sobre los flags ya no vale. */
 
 #include <stdint.h>
+#include "consola.h"
 #include "petscii_display.h"
 
 char ascii_a_petscii_pantalla(char c) {
@@ -23,9 +24,9 @@ char ascii_a_petscii_pantalla(char c) {
     return c;
 }
 
-void fputs_ascii(const char *s, FILE *out) {
+void fputs_ascii(const char *s) {
     while (*s != '\0') {
-        putc(ascii_a_petscii_pantalla(*s), out);
+        con_putchar(ascii_a_petscii_pantalla(*s));
         s++;
     }
 }

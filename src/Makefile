@@ -50,7 +50,7 @@ TESTFLAGS = -I .
 # interprete de verdad -- enlaza el motor completo. Mismo conjunto que
 # EVAL_TEST_OBJS pero con main.o (el REPL) en vez de eval_test.o, mas
 # entrada_multilinea.o, inicio.o y commands.o, que el arnes no necesita.
-REPL_OBJS = inicio.o input.o commands.o help.o $(MESSAGES_OBJ) numprint.o petscii_display.o errores.o \
+REPL_OBJS = inicio.o input.o commands.o help.o $(MESSAGES_OBJ) numprint.o petscii_display.o consola.o errores.o \
             heap_ops.o lexer.o parser.o printer.o pila_tareas.o eval.o racional.o eval_iterativo.o gc.o \
             entrada_multilinea.o fileio.o load.o main.o
 
@@ -59,12 +59,12 @@ REPL_OBJS = inicio.o input.o commands.o help.o $(MESSAGES_OBJ) numprint.o petsci
 # independientes que Math65 (decisiones.md 3.14 de ese proyecto) -- una
 # prueba que necesita tocar el REPL para funcionar no esta probando el
 # heap. Usa input.o solo para la pausa entre bloques.
-HEAP_TEST_OBJS = heap_ops.o numprint.o petscii_display.o input.o heap_test_ops.o heap_test.o
+HEAP_TEST_OBJS = heap_ops.o numprint.o petscii_display.o consola.o input.o heap_test_ops.o heap_test.o
 
 # Arnes del lexer/parser/printer (Etapa 2). Necesita el heap (el parser
 # construye el AST sobre celdas) y los mensajes (el parser imprime sus
 # errores), pero sigue sin tocar mylisp65.prg.
-PARSER_TEST_OBJS = heap_ops.o lexer.o parser.o racional.o printer.o numprint.o petscii_display.o input.o errores.o \
+PARSER_TEST_OBJS = heap_ops.o lexer.o parser.o racional.o printer.o numprint.o petscii_display.o consola.o input.o errores.o \
                    $(MESSAGES_OBJ) parser_test_ops.o parser_test.o
 
 # Arnes del evaluador iterativo (Etapa 3a). Desde la Etapa 5 enlaza
@@ -84,11 +84,11 @@ PARSER_TEST_OBJS = heap_ops.o lexer.o parser.o racional.o printer.o numprint.o p
 # Calypsi son ELF y nm los lee, asi que esto se puede verificar sin
 # compilar en la maquina de destino.
 EVAL_TEST_OBJS = heap_ops.o lexer.o parser.o printer.o pila_tareas.o eval.o racional.o eval_iterativo.o gc.o errores.o \
-                 numprint.o petscii_display.o input.o fileio.o load.o entrada_multilinea.o $(MESSAGES_OBJ) eval_test.o
+                 numprint.o petscii_display.o consola.o input.o fileio.o load.o entrada_multilinea.o $(MESSAGES_OBJ) eval_test.o
 
 # Arnes del recolector (Etapa 5).
 GC_TEST_OBJS = heap_ops.o lexer.o parser.o printer.o pila_tareas.o eval.o racional.o eval_iterativo.o gc.o \
-               errores.o numprint.o petscii_display.o input.o fileio.o load.o entrada_multilinea.o $(MESSAGES_OBJ) gc_test.o
+               errores.o numprint.o petscii_display.o consola.o input.o fileio.o load.o entrada_multilinea.o $(MESSAGES_OBJ) gc_test.o
 
 # Sonda aislada de lectura de ficheros (Etapa 6). El conjunto de objetos
 # mas pequeno de todo el proyecto: NO enlaza heap, lexer, parser ni
@@ -97,7 +97,7 @@ GC_TEST_OBJS = heap_ops.o lexer.o parser.o printer.o pila_tareas.o eval.o racion
 # CHRIN y como se comporta el ultimo byte). Cuanto menos codigo haya
 # alrededor, menos sitios donde pueda estar un fallo. Ver la cabecera de
 # file_test.c para las cuatro incognitas que contesta.
-FILE_TEST_OBJS = fileio.o numprint.o petscii_display.o input.o file_test.o
+FILE_TEST_OBJS = fileio.o numprint.o petscii_display.o consola.o input.o file_test.o
 
 all: mylisp65.prg mylisp65_heap_test.prg mylisp65_parser_test.prg mylisp65_eval_test.prg mylisp65_gc_test.prg mylisp65_file_test.prg mylisp65_kernal_probe.prg mylisp65_kernal_probe_sr.prg mylisp65_kernal_probe12.prg mylisp65_kernal_probe_noexiste.prg mylisp65_attic_test.prg mylisp65_mult_test.prg
 
@@ -170,7 +170,10 @@ input.o: input.c input.h
 numprint.o: numprint.c numprint.h
 	$(CC) $(CFLAGS) numprint.c
 
-petscii_display.o: petscii_display.c petscii_display.h
+consola.o: consola.c consola.h
+	$(CC) $(CFLAGS) consola.c
+
+petscii_display.o: petscii_display.c petscii_display.h consola.h
 	$(CC) $(CFLAGS) petscii_display.c
 
 # Un solo sitio decide como se ve un error -- ver errores.h para las TRES
@@ -347,11 +350,11 @@ mylisp65_kernal_probe12.prg: kernal_probe12.o
 mylisp65_kernal_probe_noexiste.prg: kernal_probe_noexiste.o
 	$(LN) --target=$(TARGET) --output-format=prg --list-file=mylisp65_kernal_probe_noexiste.lst --cross-reference -o mylisp65_kernal_probe_noexiste.prg $(LINKSCRIPT) kernal_probe_noexiste.o
 
-mylisp65_attic_test.prg: heap_ops.o numprint.o petscii_display.o input.o attic_test.o
-	$(LN) --target=$(TARGET) --output-format=prg --list-file=mylisp65_attic_test.lst --cross-reference -o mylisp65_attic_test.prg $(LINKSCRIPT) heap_ops.o numprint.o petscii_display.o input.o attic_test.o
+mylisp65_attic_test.prg: heap_ops.o numprint.o petscii_display.o consola.o input.o attic_test.o
+	$(LN) --target=$(TARGET) --output-format=prg --list-file=mylisp65_attic_test.lst --cross-reference -o mylisp65_attic_test.prg $(LINKSCRIPT) heap_ops.o numprint.o petscii_display.o consola.o input.o attic_test.o
 
-mylisp65_mult_test.prg: heap_ops.o numprint.o petscii_display.o input.o mult_test.o
-	$(LN) --target=$(TARGET) --output-format=prg --list-file=mylisp65_mult_test.lst --cross-reference -o mylisp65_mult_test.prg $(LINKSCRIPT) heap_ops.o numprint.o petscii_display.o input.o mult_test.o
+mylisp65_mult_test.prg: heap_ops.o numprint.o petscii_display.o consola.o input.o mult_test.o
+	$(LN) --target=$(TARGET) --output-format=prg --list-file=mylisp65_mult_test.lst --cross-reference -o mylisp65_mult_test.prg $(LINKSCRIPT) heap_ops.o numprint.o petscii_display.o consola.o input.o mult_test.o
 
 mylisp65_file_test.prg: $(FILE_TEST_OBJS)
 	$(LN) --target=$(TARGET) --output-format=prg --list-file=mylisp65_file_test.lst --cross-reference -o mylisp65_file_test.prg $(LINKSCRIPT) $(FILE_TEST_OBJS)

@@ -34,9 +34,9 @@ static int todo_bien = 1;
 
 static void ok_o_fallo(int condicion) {
     if (condicion) {
-        fputs_ascii(" -> OK\n", stdout);
+        fputs_ascii(" -> OK\n");
     } else {
-        fputs_ascii(" -> FALLO\n", stdout);
+        fputs_ascii(" -> FALLO\n");
         todo_bien = 0;
     }
 }
@@ -55,7 +55,7 @@ static void volcar_bytes(const char *s) {
 
 static void pausa(void) {
     char basura[4];
-    fputs_ascii("\n[RETURN para seguir]\n", stdout);
+    fputs_ascii("\n[RETURN para seguir]\n");
     leer_linea(basura, 2);
 }
 
@@ -90,15 +90,15 @@ int main(void) {
      * fue lo que hizo dudar de si fallaba el lexer (decisiones 3.5). */
     mega65_set_lowercase_charset();
 
-    fputs_ascii("MyLISP65 - lexer / parser / printer (Etapa 2)\n\n", stdout);
+    fputs_ascii("MyLISP65 - lexer / parser / printer (Etapa 2)\n\n");
 
     heap_ops_init();
     parser_init();
 
     /* ================= bloque 1: el lexer ================= */
-    fputs_ascii("-- lexer --\n", stdout);
+    fputs_ascii("-- lexer --\n");
 
-    fputs_ascii("enteros 42 -7: ", stdout);
+    fputs_ascii("enteros 42 -7: ");
     if (test_lex_enteros(&v1, &v2)) {
         print_dec(v1); putchar(' '); print_dec(v2);
         ok_o_fallo(1);
@@ -107,7 +107,7 @@ int main(void) {
         ok_o_fallo(0);
     }
 
-    fputs_ascii("racional 3/4: ", stdout);
+    fputs_ascii("racional 3/4: ");
     if (test_lex_racional(&num, &den)) {
         print_dec(num); putchar('/'); print_dec(den);
         ok_o_fallo(1);
@@ -115,7 +115,7 @@ int main(void) {
         ok_o_fallo(0);
     }
 
-    fputs_ascii("flotante 2.5: ", stdout);
+    fputs_ascii("flotante 2.5: ");
     if (test_lex_flotante(&f)) {
         print_float_dec(f, 4);
         ok_o_fallo(1);
@@ -123,58 +123,58 @@ int main(void) {
         ok_o_fallo(0);
     }
 
-    fputs_ascii("simbolo hola -> ", stdout);
+    fputs_ascii("simbolo hola -> ");
     i = test_lex_simbolo(texto, MAXSTRLEN + 1);
-    fputs_ascii(texto, stdout);
+    fputs_ascii(texto);
     ok_o_fallo(i);
     if (!i) {
-        fputs_ascii("   lexer dio : ", stdout); volcar_bytes(texto); putchar('\n');
-        fputs_ascii("   esperado  : ", stdout); volcar_bytes(test_esperado_simbolo()); putchar('\n');
+        fputs_ascii("   lexer dio : "); volcar_bytes(texto); putchar('\n');
+        fputs_ascii("   esperado  : "); volcar_bytes(test_esperado_simbolo()); putchar('\n');
     }
 
-    fputs_ascii("simbolo par? / mi-fun: ", stdout);
+    fputs_ascii("simbolo par? / mi-fun: ");
     i = test_lex_simbolo_raro(texto, MAXSTRLEN + 1);
-    fputs_ascii(texto, stdout);
+    fputs_ascii(texto);
     ok_o_fallo(i);
 
-    fputs_ascii("string sin pasar a mayusculas: ", stdout);
+    fputs_ascii("string sin pasar a mayusculas: ");
     i = test_lex_string(texto, MAXSTRLEN + 1);
-    fputs_ascii(texto, stdout);
+    fputs_ascii(texto);
     ok_o_fallo(i);
     if (!i) {
-        fputs_ascii("   lexer dio : ", stdout); volcar_bytes(texto); putchar('\n');
-        fputs_ascii("   esperado  : ", stdout); volcar_bytes(test_esperado_string()); putchar('\n');
+        fputs_ascii("   lexer dio : "); volcar_bytes(texto); putchar('\n');
+        fputs_ascii("   esperado  : "); volcar_bytes(test_esperado_string()); putchar('\n');
     }
 
-    fputs_ascii("operadores + * = / < > <= >=", stdout);
+    fputs_ascii("operadores + * = / < > <= >=");
     ok_o_fallo(test_lex_operadores());
 
-    fputs_ascii("delimitadores ( ) '", stdout);
+    fputs_ascii("delimitadores ( ) '");
     ok_o_fallo(test_lex_delimitadores());
 
-    fputs_ascii("comentario con ;", stdout);
+    fputs_ascii("comentario con ;");
     ok_o_fallo(test_lex_comentario());
 
-    fputs_ascii("desbordamiento de entero", stdout);
+    fputs_ascii("desbordamiento de entero");
     ok_o_fallo(test_lex_desbordamiento());
 
     pausa();
 
     /* ============ bloque 2: parser + printer, ida y vuelta ============ */
-    fputs_ascii("-- parser + printer (comparar las dos columnas) --\n", stdout);
+    fputs_ascii("-- parser + printer (comparar las dos columnas) --\n");
 
     for (i = 0; i < NUM_CASOS_PARSER; i++) {
-        fputs_ascii(test_entrada_parser(i), stdout);
-        fputs_ascii(" => ", stdout);
+        fputs_ascii(test_entrada_parser(i));
+        fputs_ascii(" => ");
         raiz = parsear(test_entrada_parser(i));
         PrintExpr(raiz);
-        fputs_ascii("   [", stdout);
+        fputs_ascii("   [");
         /* fputs_ascii, no fputs: ahora la esperada viene de
          * parser_test_ops.c, que es ASCII real de tiempo de ejecucion. */
-        fputs_ascii(test_esperado_parser(i), stdout);
-        fputs_ascii("]\n", stdout);
+        fputs_ascii(test_esperado_parser(i));
+        fputs_ascii("]\n");
         if (ErrorFlag) {
-            fputs_ascii("   ^ ErrorFlag activo\n", stdout);
+            fputs_ascii("   ^ ErrorFlag activo\n");
             todo_bien = 0;
         }
         /* parser.c deja la tinta en COLOR_ERROR a proposito (lo mismo
@@ -192,34 +192,34 @@ int main(void) {
      * el resto por debajo. Estos tres casos reproducen ese orden de
      * magnitud con el tope por defecto (40) puesto. Si alguno da error,
      * el tope se queda corto para la carga real y CAS.LSP no cargaria. */
-    fputs_ascii("-- profundidad: la que pide la carga real --\n", stdout);
+    fputs_ascii("-- profundidad: la que pide la carga real --\n");
 
-    fputs_ascii("anidado 15 (= 30 de contador): ", stdout);
+    fputs_ascii("anidado 15 (= 30 de contador): ");
     raiz = parsear(test_construir_anidado(15));
     print_udec((unsigned long)ParserProfundidadMaxima);
     ok_o_fallo(!ErrorFlag);
     INK(COLOR_ENTRADA);
 
-    fputs_ascii("lista plana de 30 elementos: ", stdout);
+    fputs_ascii("lista plana de 30 elementos: ");
     raiz = parsear(test_construir_lista(30));
     print_udec((unsigned long)ParserProfundidadMaxima);
     ok_o_fallo(!ErrorFlag);
     INK(COLOR_ENTRADA);
 
-    fputs_ascii("y con el tope justo, error limpio: ", stdout);
+    fputs_ascii("y con el tope justo, error limpio: ");
     ParserTope = 12;
     raiz = parsear(test_construir_anidado(20));
     ParserTope = PROFUNDIDAD_MAXIMA;
     ok_o_fallo(ErrorFlag == 1);
     INK(COLOR_ENTRADA);
 
-    fputs_ascii("el interprete sigue vivo: ", stdout);
+    fputs_ascii("el interprete sigue vivo: ");
     raiz = parsear(test_entrada_parser(8));   /* (+ 1 (* 2 3)) */
     PrintExpr(raiz);
     ok_o_fallo(!ErrorFlag);
     INK(COLOR_ENTRADA);
 
-    fputs_ascii("profundidad de impresion alcanzada: ", stdout);
+    fputs_ascii("profundidad de impresion alcanzada: ");
     print_udec((unsigned long)PrinterProfundidadMaxima);
     putchar('\n');
 
@@ -236,9 +236,9 @@ int main(void) {
     /* --- resumen --- */
     putchar('\n');
     if (todo_bien) {
-        fputs_ascii("TODAS LAS PRUEBAS OK\n", stdout);
+        fputs_ascii("TODAS LAS PRUEBAS OK\n");
     } else {
-        fputs_ascii("HAY FALLOS -- revisar arriba\n", stdout);
+        fputs_ascii("HAY FALLOS -- revisar arriba\n");
     }
 
     return 0;

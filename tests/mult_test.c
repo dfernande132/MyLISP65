@@ -53,7 +53,7 @@ static int todo_bien = 1;
 
 static void pausa(void) {
     char basura[4];
-    fputs_ascii("\n[RETURN]\n", stdout);
+    fputs_ascii("\n[RETURN]\n");
     leer_linea(basura, 2);
 }
 
@@ -84,15 +84,15 @@ static void juzgar(unsigned int tam, unsigned int i,
             dir = (unsigned long)(void __huge *)&((TIPO __huge *)BASE)[i]; \
             juzgar((TAM), i, dir, &ok);                                    \
         }                                                                  \
-        fputs_ascii("ranura ", stdout);                                    \
+        fputs_ascii("ranura ");                                    \
         print_udec((unsigned long)(TAM));                                  \
-        fputs_ascii(ok ? " OK\n" : " *** MAL ***\n", stdout);              \
+        fputs_ascii(ok ? " OK\n" : " *** MAL ***\n");              \
     } while (0)
 
 int main(void) {
     mega65_set_lowercase_charset();
 
-    fputs_ascii("TAMANOS DE RANURA SEGUROS\n\n", stdout);
+    fputs_ascii("TAMANOS DE RANURA SEGUROS\n\n");
 
     PROBAR(R1,   1);
     PROBAR(R2,   2);
@@ -107,9 +107,9 @@ int main(void) {
     PROBAR(R61, 61);
     PROBAR(R64, 64);
 
-    fputs_ascii("\n", stdout);
-    fputs_ascii(todo_bien ? "TODOS CORRECTOS\n" : "HAY TAMANOS ROTOS\n", stdout);
-    fputs_ascii("\nlas zonas actuales usan\n1,2,4,7,8,17 y 61\n", stdout);
+    fputs_ascii("\n");
+    fputs_ascii(todo_bien ? "TODOS CORRECTOS\n" : "HAY TAMANOS ROTOS\n");
+    fputs_ascii("\nlas zonas actuales usan\n1,2,4,7,8,17 y 61\n");
     pausa();
     return 0;
 }
