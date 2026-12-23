@@ -552,21 +552,11 @@ static CellIdx LineaALista(const char *linea) {
     return lista;
 }
 
+/* Los builtins se internan seguidos en eval_init(), de "+" a RESTORE; el
+ * unico de ese tramo que no lo es es VOID. Un builtin nuevo va antes de
+ * RESTORE o hay que cambiar el limite. */
 int EsBuiltin(unsigned int sym) {
-    return sym == SYM_PLUS || sym == SYM_MINUS || sym == SYM_TIMES ||
-           sym == SYM_DIVIDE || sym == SYM_EQUALS || sym == SYM_LT ||
-           sym == SYM_GT || sym == SYM_LE || sym == SYM_GE ||
-           sym == SYM_CAR || sym == SYM_CDR || sym == SYM_CONS ||
-           sym == SYM_ATOM || sym == SYM_EQ || sym == SYM_NOT ||
-           sym == SYM_LIST || sym == SYM_APPEND || sym == SYM_EQUAL ||
-           sym == SYM_NULL || sym == SYM_EVAL ||
-           sym == SYM_NUMBERP || sym == SYM_SYMBOLP || sym == SYM_LISTP ||
-           sym == SYM_PRINT || sym == SYM_DISPLAY || sym == SYM_NEWLINE ||
-           sym == SYM_DIV || sym == SYM_MOD ||
-           sym == SYM_SYMNAME || sym == SYM_STRLT || sym == SYM_STRCAT ||
-           sym == SYM_RANDOM || sym == SYM_SEED || sym == SYM_READ ||
-           sym == SYM_READLINE || sym == SYM_DIR || sym == SYM_SAVE ||
-           sym == SYM_RESTORE;
+    return sym >= SYM_PLUS && sym <= SYM_RESTORE && sym != SYM_VOID;
 }
 
 #define OP_SUMA  0
