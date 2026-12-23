@@ -76,6 +76,8 @@ static void petscii_input_to_ascii(char *buf, size_t len) {
             buf[i] = (char)(c + 32);
         } else if (c >= 193 && c <= 218) {
             buf[i] = (char)(c - 128);
+        } else if (c == 160) {
+            buf[i] = ' ';   /* Shift+Espacio: se cuela al teclear parentesis */
         }
     }
 }
