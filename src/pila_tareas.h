@@ -51,6 +51,7 @@ unsigned int PilaTareasTope(void);   /* cuantas tareas hay puestas ahora mismo -
 void PilaTareasEmpujar(unsigned char kind, CellIdx c1, CellIdx c2, CellIdx c3);
 void PilaTareasMutarCima(unsigned char kind, CellIdx c1, CellIdx c2, CellIdx c3);
 void PilaTareasDesapilar(void);
+void PilaTareasRecortar(unsigned int nuevoTope);
 
 /* lee kind+c1+c2+c3 de la cima con UN solo acceso paginado, en vez de
    hasta cuatro (una llamada, un DI/cambio de MMU2/copia/restaurar/EI

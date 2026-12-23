@@ -588,6 +588,7 @@ CellIdx EvalIterativo(CellIdx exprInicial, CellIdx envInicial) {
     /* Salida UNICA de la funcion: el decremento no se puede escapar
        por ningun camino, ni siquiera por HeapError o EvalError, que
        salen del bucle con 'break' y pasan por aqui. */
+    PilaTareasRecortar(topeInicial);   /* tras HeapError quedan tareas a medias */
     profundidad_eval--;
     return resultadoFinal;
 }

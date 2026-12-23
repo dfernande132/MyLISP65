@@ -81,7 +81,6 @@ extern const char *MSG_ESPERABA_ENTERO;
 extern const char *MSG_LOAD_ESPERA_STRING;
 extern const char *MSG_REQUIERE_LISTA;
 extern const char *MSG_ESPERABA_SIMBOLO;
-extern const char *MSG_HEAP_AGOTADO;
 extern const char *MSG_STATUS_HEAP;
 extern const char *MSG_STATUS_SIMBOLOS;
 extern const char *MSG_STATUS_STRINGS;
@@ -112,6 +111,9 @@ extern const char *MSG_NO_DISPONIBLE;
 
 /* --- REPL (Etapa 4) --- */
 extern const char *MSG_EXPRESION_LARGA;
+extern const char *MSG_RECURSION_PROFUNDA;
+extern const char *MSG_TABLA_LLENA;
+extern const char *MSG_HEAP_LLENO;
 extern const char *MSG_FORMA_INCORRECTA;
 extern const char *MSG_NOMBRE_NO_SIMBOLO;
 extern const char *MSG_RANDOM_RANGO;

@@ -16,6 +16,7 @@
 #include "eval.h"
 #include "entrada_multilinea.h"
 #include "help.h"
+#include "pila_tareas.h"
 #ifndef SIN_GC
 #include "gc.h"
 #endif
@@ -84,6 +85,20 @@ static int atender_comando(const char *linea) {
     return 0;
 }
 
+/* Memoria agotada (celdas, tablas o pila de tareas): se avisa, se descarta
+ * lo que quedaba a medias y se recolecta. El interprete sigue vivo. Solo se
+ * llama desde el bucle del REPL: dentro de un LOAD el aborto sube hasta aqui. */
+static void recuperar_memoria(void) {
+    mostrar_error(HeapCausa == CAUSA_PILA   ? MSG_RECURSION_PROFUNDA :
+                  HeapCausa == CAUSA_TABLAS ? MSG_TABLA_LLENA : MSG_HEAP_LLENO);
+    HeapError = 0;
+    HeapCausa = 0;
+    ErrorFlag = 0;
+    EvalError = 0;
+    PilaTareasRecortar(0);
+    CollectGarbage(T_CELL, GlobalEnv);
+}
+
 /* arranque_c000.s: repone la ROM de $C000 y vuelve a BASIC. No retorna. */
 extern void salir_a_basic(void);
 
@@ -139,6 +154,11 @@ int main(void) {
             valor = Eval(raiz, GlobalEnv);
         }
 
+        if (HeapError) {
+            recuperar_memoria();
+            continue;
+        }
+
         if (!EvalError) {
             /* EsVoid: DISPLAY/NEWLINE y el grupo STATUS/CLEAN/NEW/SYMBOLS
              * devuelven VOID porque ya han impreso ellos -- imprimir el
@@ -168,11 +188,6 @@ int main(void) {
             CollectGarbage(T_CELL, GlobalEnv);
         }
 #endif
-
-        if (HeapError) {
-            mostrar_error(MSG_HEAP_AGOTADO);
-            break;
-        }
     }
 
     INK(COLOR_INSTRUC);

@@ -137,7 +137,7 @@ void DoLoad(const char *nombre) {
         EvalError = 0;
         valor = Eval(raiz, GlobalEnv);
 
-        if (!EvalError) {
+        if (!EvalError && !HeapError) {
             /* Se imprime el resultado de cada expresion, como el Next
              * (decision de Dani): en una maquina lenta es la unica senal
              * de progreso, y hace visible donde se atasca una carga.
@@ -165,12 +165,8 @@ void DoLoad(const char *nombre) {
         }
 #endif
 
-        if (HeapError) {
-            /* Esto SI aborta: sin celdas no se puede seguir, y arrastrar
-             * la carga cientos de expresiones mas solo produce ruido. */
-            mostrar_error(MSG_HEAP_AGOTADO);
-            break;
-        }
+        /* Memoria agotada: aborta la carga; avisa el REPL. */
+        if (HeapError) break;
     }
 
     fichero_cerrar();

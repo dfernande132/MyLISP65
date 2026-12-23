@@ -56,6 +56,7 @@ unsigned int PilaTareasTope(void) {
 
 void PilaTareasEmpujar(unsigned char kind, CellIdx c1, CellIdx c2, CellIdx c3) {
     if (tope >= MAX_TAREAS) {
+        if (!HeapError) HeapCausa = CAUSA_PILA;
         HeapError = 1;   /* reutilizamos la misma senal de agotamiento */
         ErrorFlag = 1;
         return;
@@ -73,6 +74,11 @@ void PilaTareasMutarCima(unsigned char kind, CellIdx c1, CellIdx c2, CellIdx c3)
     PILA_PTR[tope - 1].c1 = c1;
     PILA_PTR[tope - 1].c2 = c2;
     PILA_PTR[tope - 1].c3 = c3;
+}
+
+/* Descarta las tareas que queden por encima de nuevoTope. */
+void PilaTareasRecortar(unsigned int nuevoTope) {
+    if (tope > nuevoTope) tope = nuevoTope;
 }
 
 void PilaTareasDesapilar(void) {

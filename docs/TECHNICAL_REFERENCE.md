@@ -67,10 +67,10 @@ banks it in for the duration of that call only.
 
 | limit | value | what happens when you hit it |
 |---|---|---|
-| heap cells | **32,768** | `* HEAP EXHAUSTED *`, evaluation is cut short |
-| distinct symbols | **512** | error; they are consumed CUMULATIVELY across the session |
+| heap cells | **32,768** | `ERR: heap full` (§9) |
+| distinct symbols | **512** | `ERR: sym/str table full`; they are consumed CUMULATIVELY across the session |
 | symbol length | **15** | truncated **silently** |
-| simultaneous strings | **255** | error creating the next one |
+| simultaneous strings | **255** | `ERR: sym/str table full` |
 | string length | **63** | truncated silently |
 | characters per expression | **500** | `ERR: expression too long`, input discarded |
 | integers | ±2,147,483,647 | `ERR: overflow` (§4) |
@@ -342,8 +342,18 @@ unbound.
 
 ### Exhaustion
 
-If the heap runs out, `HeapError` and `ErrorFlag` are raised and the evaluation in progress is
-cut short in an orderly way. In the REPL the session continues; a `LOAD` is aborted.
+Running out of memory never ends the session. The interpreter prints one message, drops what was
+half done, collects garbage and returns to the prompt:
+
+| message | cause |
+|---|---|
+| `ERR: heap full` | no cells left |
+| `ERR: sym/str table full` | symbol table (512) or string table (255) full |
+| `ERR: recursion too deep` | task stack (8,192) full |
+
+There is no collection *during* an evaluation, so a long loop can fill the heap with garbage: a
+tail loop stops at about 2,300 iterations. A `LOAD` is aborted and the message appears after
+`Load complete.`. A definition that does not fit leaves the previous one unchanged.
 
 ---
 
@@ -390,7 +400,7 @@ complete expression, printing the result exactly as the REPL does. Three differe
 REPL are worth knowing:
 
 1. **An error does not stop the load.** It is shown and the next expression is evaluated. The
-   only thing that aborts is heap exhaustion.
+   only thing that aborts is running out of memory (§9).
 2. **Two expressions on the same line are an error**, not silently ignored. In a file, losing
    code without warning is worse than at the keyboard.
 3. **`LOAD` is NOT re-entrant.** A file loaded with `LOAD` cannot contain another `LOAD`: you

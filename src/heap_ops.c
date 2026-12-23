@@ -92,6 +92,7 @@ unsigned int nstrs = 0;
 CellIdx NIL_CELL;
 int ErrorFlag = 0;
 int HeapError = 0;
+unsigned char HeapCausa = 0;
 
 static CellIdx freelist = FREELIST_NONE;
 static CellIdx nextfree = 0;
@@ -134,6 +135,7 @@ void heap_ops_init(void) {
     nstrs = 0;
     ErrorFlag = 0;
     HeapError = 0;
+    HeapCausa = 0;
     freelist = FREELIST_NONE;
     nextfree = 0;
     celdasLibres = 0;
@@ -233,6 +235,7 @@ CellIdx MakeString(const char *s) {
     unsigned int stridx;
 
     if (nstrs >= MAXSTR) {
+        if (!HeapError) HeapCausa = CAUSA_TABLAS;
         HeapError = 1;
         ErrorFlag = 1;
         return NIL_CELL;
@@ -301,6 +304,7 @@ unsigned int InternSym(const char *name) {
         }
     }
     if (nsyms >= MAXSYM) {
+        if (!HeapError) HeapCausa = CAUSA_TABLAS;
         HeapError = 1;
         ErrorFlag = 1;
         return 0;   /* mismo espiritu que el "InternSym := 1" del Pascal */

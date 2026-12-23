@@ -202,6 +202,10 @@ extern unsigned int nstrs;
 extern CellIdx NIL_CELL;
 extern int ErrorFlag;
 extern int HeapError;
+extern unsigned char HeapCausa;   /* que se agoto primero; 0 = celdas */
+#define CAUSA_CELDAS 0
+#define CAUSA_TABLAS 1
+#define CAUSA_PILA   2
 
 void heap_ops_init(void);
 
