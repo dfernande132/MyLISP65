@@ -86,3 +86,5 @@ const char *MSG_CPU_FAST    = "3.5 MHz (C65 fast)";
 const char *MSG_CPU_LENTA   = "1 MHz (modo C64)";
 const char *MSG_CARGA_COMPLETADA    = "Carga completada.";
 const char *MSG_LOAD_ANIDADO        = "ERR: LOAD anidado";
+const char *MSG_NOMBRE_NO_SIMBOLO = "ERR: se esperaba un simbolo";
+const char *MSG_FORMA_INCORRECTA = "ERR: forma mal construida";

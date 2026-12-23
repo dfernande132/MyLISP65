@@ -86,3 +86,5 @@ const char *MSG_CPU_FAST    = "3.5 MHz (C65 fast)";
 const char *MSG_CPU_LENTA   = "1 MHz (C64 mode)";
 const char *MSG_CARGA_COMPLETADA    = "Load complete.";
 const char *MSG_LOAD_ANIDADO        = "ERR: nested LOAD";
+const char *MSG_NOMBRE_NO_SIMBOLO = "ERR: expected symbol";
+const char *MSG_FORMA_INCORRECTA = "ERR: malformed form";

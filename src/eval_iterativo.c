@@ -94,6 +94,36 @@ static CellIdx InvertirLista(CellIdx lista) {
     return resultado;
 }
 
+/* Forma de COND y LET: devuelven 0 si es valida, o el mensaje. */
+static const char *ValidarCond(CellIdx clausulas) {
+    unsigned char t;
+    while (GetTag(clausulas) == TPAIR) {
+        t = GetTag(GetCar(clausulas));
+        if (t != TPAIR && t != TNIL) return MSG_FORMA_INCORRECTA;
+        clausulas = GetCdr(clausulas);
+    }
+    return 0;
+}
+
+static const char *ValidarLet(CellIdx bindings) {
+    CellIdx b;
+    if (GetTag(bindings) != TPAIR && GetTag(bindings) != TNIL) return MSG_FORMA_INCORRECTA;
+    while (GetTag(bindings) == TPAIR) {
+        b = GetCar(bindings);
+        if (GetTag(b) != TPAIR) return MSG_FORMA_INCORRECTA;
+        if (GetTag(GetCar(b)) != TSYM) return MSG_NOMBRE_NO_SIMBOLO;
+        bindings = GetCdr(bindings);
+    }
+    return 0;
+}
+
+/* Un solo sitio para rechazar una forma. */
+static CellIdx Rechazar(const char *mensaje) {
+    EvalError = 1;
+    mostrar_error(mensaje);
+    return NIL_CELL;
+}
+
 CellIdx EvalIterativo(CellIdx exprInicial, CellIdx envInicial) {
     int modo;
     CellIdx valorEntregado = NIL_CELL;
@@ -196,9 +226,13 @@ CellIdx EvalIterativo(CellIdx exprInicial, CellIdx envInicial) {
                         CellIdx nombre = GetCar(resto);
                         CellIdx params = GetCar(GetCdr(resto));
                         CellIdx cuerpo = GetCdr(GetCdr(resto));
-                        CellIdx closure = MakeClosure(params, cuerpo, env);
-                        DefineGlobal(GetSymIdx(nombre), closure);
-                        valorEntregado = nombre;
+                        if (GetTag(nombre) != TSYM) {
+                            valorEntregado = Rechazar(MSG_NOMBRE_NO_SIMBOLO);
+                        } else {
+                            CellIdx closure = MakeClosure(params, cuerpo, env);
+                            DefineGlobal(GetSymIdx(nombre), closure);
+                            valorEntregado = nombre;
+                        }
                         entregaDirecta = 1;
                     } else if (esSimbolo &&
                                (simb == Simbolo(SIM_STATUS) || simb == Simbolo(SIM_CLEAN) ||
@@ -221,8 +255,14 @@ CellIdx EvalIterativo(CellIdx exprInicial, CellIdx envInicial) {
                     } else if (esSimbolo && simb == Simbolo(SIM_LET)) {
                         CellIdx bindings = GetCar(resto);
                         CellIdx cuerpo = GetCdr(resto);
-                        PilaTareasMutarCima(TAREA_LET_ESPERANDO_BINDINGS, cuerpo, env, 0);
-                        PilaTareasEmpujar(TAREA_LET_BINDINGS, bindings, NIL_CELL, env);
+                        const char *fallo = ValidarLet(bindings);
+                        if (fallo) {
+                            valorEntregado = Rechazar(fallo);
+                            entregaDirecta = 1;
+                        } else {
+                            PilaTareasMutarCima(TAREA_LET_ESPERANDO_BINDINGS, cuerpo, env, 0);
+                            PilaTareasEmpujar(TAREA_LET_BINDINGS, bindings, NIL_CELL, env);
+                        }
                     } else if (esSimbolo && simb == Simbolo(SIM_PROGN)) {
                         PilaTareasMutarCima(TAREA_SECUENCIA, resto, env, 0);
                         /* modo se queda en PROCESAR */
@@ -245,6 +285,9 @@ CellIdx EvalIterativo(CellIdx exprInicial, CellIdx envInicial) {
                         if (GetTag(resto) != TPAIR) {
                             valorEntregado = NIL_CELL;   /* (COND) sin clausulas = NIL */
                             entregaDirecta = 1;
+                        } else if (ValidarCond(resto)) {
+                            valorEntregado = Rechazar(MSG_FORMA_INCORRECTA);
+                            entregaDirecta = 1;
                         } else {
                             CellIdx primeraClausula = GetCar(resto);
                             CellIdx restoClausulas = GetCdr(resto);
@@ -255,8 +298,13 @@ CellIdx EvalIterativo(CellIdx exprInicial, CellIdx envInicial) {
                     } else if (esSimbolo && simb == Simbolo(SIM_DEFINE)) {
                         CellIdx nombre = GetCar(resto);
                         CellIdx valexpr = GetCar(GetCdr(resto));
-                        PilaTareasMutarCima(TAREA_DEFINE_ESPERANDO, nombre, 0, 0);
-                        PilaTareasEmpujar(TAREA_EVAL_EXPR, valexpr, env, 0);
+                        if (GetTag(nombre) != TSYM) {
+                            valorEntregado = Rechazar(MSG_NOMBRE_NO_SIMBOLO);
+                            entregaDirecta = 1;
+                        } else {
+                            PilaTareasMutarCima(TAREA_DEFINE_ESPERANDO, nombre, 0, 0);
+                            PilaTareasEmpujar(TAREA_EVAL_EXPR, valexpr, env, 0);
+                        }
 #ifndef SIN_LOAD
                     } else if (esSimbolo && simb == Simbolo(SIM_LOAD)) {
                         /* (LOAD "fichero") o (LOAD nombre) -- el

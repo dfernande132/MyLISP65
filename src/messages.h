@@ -112,6 +112,8 @@ extern const char *MSG_NO_DISPONIBLE;
 
 /* --- REPL (Etapa 4) --- */
 extern const char *MSG_EXPRESION_LARGA;
+extern const char *MSG_FORMA_INCORRECTA;
+extern const char *MSG_NOMBRE_NO_SIMBOLO;
 extern const char *MSG_RANDOM_RANGO;
 extern const char *MSG_FIN_ENTRADA;
 extern const char *MSG_IO_ESPERA_NOMBRE;
