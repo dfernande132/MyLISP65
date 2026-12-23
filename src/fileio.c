@@ -29,18 +29,20 @@
 extern void    __set_filename(const char *, uint8_t len);
 extern uint8_t __set_logical_file(uint8_t fd, uint8_t device,
                                   uint8_t secondary);
-extern bool    __chkin(uint8_t fd);
 
-typedef bool          (*kernal_abrir_t)(void);
-typedef void          (*kernal_cerrar_t)(uint8_t);
-typedef void          (*kernal_nada_t)(void);
-typedef unsigned char (*kernal_byte_t)(void);
+/* Las que usan la ROM de $C000 pasan por rom_c000.s (decisiones 10.7). */
+extern bool          k_open(void);
+extern void          k_close(uint8_t fd);
+extern bool          k_chkin(uint8_t fd);
+extern unsigned char k_chrin(void);
+extern void          k_clrchn(void);
+extern unsigned char k_readst(void);
 
-#define KERNAL_OPEN    ((kernal_abrir_t)  0xffc0)
-#define KERNAL_CLOSE   ((kernal_cerrar_t) 0xffc3)
-#define KERNAL_CLRCHN  ((kernal_nada_t)   0xffcc)
-#define KERNAL_CHRIN   ((kernal_byte_t)   0xffcf)
-#define KERNAL_READST  ((kernal_byte_t)   0xffb7)
+#define KERNAL_OPEN    k_open
+#define KERNAL_CLOSE   k_close
+#define KERNAL_CLRCHN  k_clrchn
+#define KERNAL_CHRIN   k_chrin
+#define KERNAL_READST  k_readst
 
 /* Bits de READST que nos interesan. */
 #define ST_EOF               0x40
@@ -56,6 +58,7 @@ typedef unsigned char (*kernal_byte_t)(void);
 
 static unsigned char estado_ultimo = 0;
 static int hay_fichero_abierto = 0;
+static char nombre_fijo[32];
 static int agotado = 0;   /* 1 tras la lectura que devolvio el ultimo byte */
 
 /* Byte leido por la sonda de apertura y todavia sin entregar. Ver
@@ -123,13 +126,21 @@ int fichero_abrir(const char *nombre, unsigned char dispositivo) {
         fichero_cerrar();
     }
 
+    /* El DOS lee el nombre con la ROM puesta: si estuviera en cstack
+     * ($C000) leeria ROM. Copia fuera. 16 caracteres mas ",S,R" es lo
+     * maximo que admite un D81. */
+    if (strlen(nombre) >= sizeof(nombre_fijo)) {
+        return 0;
+    }
+    strcpy(nombre_fijo, nombre);
+
     estado_ultimo = 0;
     agotado = 0;
 
     fuente_guardar();
 
     __set_logical_file(FICHERO_LOGICO, dispositivo, DIRECCION_SECUNDARIA);
-    __set_filename(nombre, (uint8_t)strlen(nombre));
+    __set_filename(nombre_fijo, (uint8_t)strlen(nombre_fijo));
 
     /* __kernel_call_failed() es un intrinseco de Calypsi
      * (calypsi/intrinsics6502.h) que mira el acarreo despues de la
@@ -182,7 +193,7 @@ int fichero_abrir(const char *nombre, unsigned char dispositivo) {
      * ===================================================================== */
     hay_byte_adelantado = 0;
 
-    if (__kernel_call_failed(__chkin(FICHERO_LOGICO))) {
+    if (__kernel_call_failed(k_chkin(FICHERO_LOGICO))) {
         estado_ultimo = KERNAL_READST();
         KERNAL_CLRCHN();
         KERNAL_CLOSE(FICHERO_LOGICO);
@@ -250,7 +261,7 @@ static int leer_byte_bruto(unsigned char *destino) {
         return 0;
     }
 
-    if (__kernel_call_failed(__chkin(FICHERO_LOGICO))) {
+    if (__kernel_call_failed(k_chkin(FICHERO_LOGICO))) {
         estado_ultimo = KERNAL_READST();
         KERNAL_CLRCHN();
         agotado = 1;

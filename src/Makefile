@@ -18,6 +18,9 @@ CALYPSI    ?= E:/MegaMath/calypsi-6502
 # "program" ampliada a 0xbfff. Ver mega65-mylisp65.scm para las tres
 # diferencias y por que el cstack NO copia el valor de Math65.
 LINKSCRIPT ?= mega65-mylisp65.scm
+# El interprete lleva el cstack en $C000; los arneses, no.
+LINKSCRIPT_REPL ?= mega65-mylisp65-repl.scm
+AS = as6502
 
 CC     = cc6502
 LN     = ln6502
@@ -52,7 +55,7 @@ TESTFLAGS = -I .
 # entrada_multilinea.o, inicio.o y commands.o, que el arnes no necesita.
 REPL_OBJS = inicio.o input.o commands.o help.o $(MESSAGES_OBJ) numprint.o petscii_display.o consola.o errores.o \
             heap_ops.o lexer.o parser.o printer.o pila_tareas.o eval.o racional.o eval_iterativo.o gc.o \
-            entrada_multilinea.o fileio.o load.o main.o
+            entrada_multilinea.o fileio.o load.o main.o rom_c000.o arranque_c000.o
 
 # Arnes aislado del heap (Etapa 1). NO comparte nada con mylisp65.prg:
 # ni main.o, ni inicio.o, ni los mensajes. Mismo criterio de arneses
@@ -84,11 +87,11 @@ PARSER_TEST_OBJS = heap_ops.o lexer.o parser.o racional.o printer.o numprint.o p
 # Calypsi son ELF y nm los lee, asi que esto se puede verificar sin
 # compilar en la maquina de destino.
 EVAL_TEST_OBJS = heap_ops.o lexer.o parser.o printer.o pila_tareas.o eval.o racional.o eval_iterativo.o gc.o errores.o \
-                 numprint.o petscii_display.o consola.o input.o fileio.o load.o entrada_multilinea.o $(MESSAGES_OBJ) eval_test.o
+                 numprint.o petscii_display.o consola.o input.o fileio.o rom_c000.o load.o entrada_multilinea.o $(MESSAGES_OBJ) eval_test.o
 
 # Arnes del recolector (Etapa 5).
 GC_TEST_OBJS = heap_ops.o lexer.o parser.o printer.o pila_tareas.o eval.o racional.o eval_iterativo.o gc.o \
-               errores.o numprint.o petscii_display.o consola.o input.o fileio.o load.o entrada_multilinea.o $(MESSAGES_OBJ) gc_test.o
+               errores.o numprint.o petscii_display.o consola.o input.o fileio.o rom_c000.o load.o entrada_multilinea.o $(MESSAGES_OBJ) gc_test.o
 
 # Sonda aislada de lectura de ficheros (Etapa 6). El conjunto de objetos
 # mas pequeno de todo el proyecto: NO enlaza heap, lexer, parser ni
@@ -97,7 +100,7 @@ GC_TEST_OBJS = heap_ops.o lexer.o parser.o printer.o pila_tareas.o eval.o racion
 # CHRIN y como se comporta el ultimo byte). Cuanto menos codigo haya
 # alrededor, menos sitios donde pueda estar un fallo. Ver la cabecera de
 # file_test.c para las cuatro incognitas que contesta.
-FILE_TEST_OBJS = fileio.o numprint.o petscii_display.o consola.o input.o file_test.o
+FILE_TEST_OBJS = fileio.o rom_c000.o numprint.o petscii_display.o consola.o input.o file_test.o
 
 all: mylisp65.prg mylisp65_heap_test.prg mylisp65_parser_test.prg mylisp65_eval_test.prg mylisp65_gc_test.prg mylisp65_file_test.prg mylisp65_kernal_probe.prg mylisp65_kernal_probe_sr.prg mylisp65_kernal_probe12.prg mylisp65_kernal_probe_noexiste.prg mylisp65_attic_test.prg mylisp65_mult_test.prg
 
@@ -240,6 +243,12 @@ parser_test.o: parser_test.c heap_ops.h lexer.h parser.h printer.h parser_test_o
 # fileio.o NO lleva CFLAGS_ETAPA: SIN_LOAD apaga la LLAMADA a LOAD desde
 # el evaluador, no el mecanismo de lectura. Este fichero se compila
 # entero desde el primer dia, y la sonda lo enlaza sin tocar el REPL.
+rom_c000.o: rom_c000.s
+	$(AS) --target=$(TARGET) rom_c000.s
+
+arranque_c000.o: arranque_c000.s
+	$(AS) --target=$(TARGET) arranque_c000.s
+
 fileio.o: fileio.c fileio.h
 	$(CC) $(CFLAGS) fileio.c
 
@@ -317,11 +326,11 @@ kernal_probe_noexiste.o: kernal_probe.c
 # -------------------------------------------------------------------------
 ifeq ($(OS),Windows_NT)
 mylisp65.prg: $(REPL_OBJS)
-	$(LN) --target=$(TARGET) --output-format=prg -l --cross-reference -o mylisp65.prg $(LINKSCRIPT) $(REPL_OBJS)
+	$(LN) --target=$(TARGET) --output-format=prg -l --cross-reference -o mylisp65.prg $(LINKSCRIPT_REPL) $(REPL_OBJS)
 	@powershell -NoProfile -Command "$$pc = [char]37; $$ls = Select-String -Path ln6502.lst -Pattern ('^program\s.*[0-9]+\.[0-9]+' + $$pc); if ($$ls) { $$pct = [double]([regex]::Match($$ls[0].Line, ('([0-9]+\.[0-9]+)' + $$pc)).Groups[1].Value); Write-Host ('Ventana program: ' + $$pct); if ($$pct -ge 85) { Write-Host 'AVISO: umbral de 85 (puerta del mecanismo de modulos)' } elseif ($$pct -ge 75) { Write-Host 'AVISO: umbral de 75 (umbral de accion)' } }"
 else
 mylisp65.prg: $(REPL_OBJS)
-	$(LN) --target=$(TARGET) --output-format=prg -l --cross-reference -o mylisp65.prg $(LINKSCRIPT) $(REPL_OBJS)
+	$(LN) --target=$(TARGET) --output-format=prg -l --cross-reference -o mylisp65.prg $(LINKSCRIPT_REPL) $(REPL_OBJS)
 	@awk '/^program / && $$4 ~ /%$$/ { pct=$$4; sub("%","",pct); printf "Ventana program: %s%%\n", pct; if (pct+0 >= 85) print "AVISO: umbral de 85 (puerta del mecanismo de modulos)"; else if (pct+0 >= 75) print "AVISO: umbral de 75 (umbral de accion)"; }' ln6502.lst
 endif
 

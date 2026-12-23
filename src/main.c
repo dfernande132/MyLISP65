@@ -113,6 +113,9 @@ static int atender_comando(const char *linea) {
     return 0;
 }
 
+/* arranque_c000.s: repone la ROM de $C000 y vuelve a BASIC. No retorna. */
+extern void salir_a_basic(void);
+
 int main(void) {
     CellIdx raiz, valor;
     int r;
@@ -204,5 +207,6 @@ int main(void) {
     fputs_ascii(MSG_HASTA_PRONTO);
     con_putchar('\n');
     INK(COLOR_ENTRADA);
+    salir_a_basic();
     return 0;
 }
