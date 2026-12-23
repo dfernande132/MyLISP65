@@ -10,16 +10,16 @@ It is built as an engine for computer algebra: it favours mathematical exactness
 convenience, strict lexical scope, and type safety over silent coercion.
 
 **The CAS written for MyLISP runs on MyLISP65 without a single change.** `CAS.LSP` in
-`EXAMPLES/` is the same file, byte for byte, that runs on the QL and the Next — see
+`examples/` is the same file, byte for byte, that runs on the QL and the Next — see
 [MyLISP-CAS](https://github.com/dfernande132/MyLISP-CAS).
 
-![MyLISP65 1.1 running on a MEGA65](SCREENSHOT/v1_1.png)
+![MyLISP65 1.1 running on a MEGA65](screenshots/v1_1.png)
 
 ---
 
 ## Quick start
 
-Mount `MYLISP65.D81` in drive 8 and:
+Mount `dist/MYLISP65.D81` in drive 8 and:
 
 ```
 LOAD"MYLISP65",8
@@ -40,35 +40,49 @@ are typed without parentheses — they are commands, not LISP forms.
 
 A session, from a definition typed across three lines to the memory report:
 
-![Defining and calling a recursive factorial, then (STATUS)](SCREENSHOT/fact.png)
+![Defining and calling a recursive factorial, then (STATUS)](screenshots/fact.png)
 
 Note the `..` continuation prompt: an expression can span as many lines as it needs, and is
 only parsed once the parentheses balance.
 
 `HELP` prints the reference from `HELP.INI`, a page at a time:
 
-![The HELP command](SCREENSHOT/help.png)
+![The HELP command](screenshots/help.png)
 
 ---
 
 ## What's in this repository
 
 ```
-MYLISP65.PRG    the interpreter, ready to run
-MYLISP65.D81    disk image with the interpreter, the data files and every example
-BANNER.INI      the start-up logo, as editable text
-HELP.INI        the text shown by the HELP command
-EXAMPLES/       the example programs, as plain .LSP text
-DOCS/           technical reference
-SCREENSHOT/     screenshots used in this page
+dist/           MYLISP65.PRG, MYLISP65.D81 (interpreter, data files and every example),
+                BANNER.INI and HELP.INI
+src/            C sources, Makefile and linker script
+tests/          test programs and test harnesses
+tools/          D81 image helper
+examples/       the example programs, as plain .LSP text
+docs/           technical reference
+screenshots/    screenshots used in this page
 ```
 
-The `.LSP` files in `EXAMPLES/` are byte for byte the same as the ones inside the disk image.
+The `.LSP` files in `examples/` are byte for byte the same as the ones inside the disk image.
+
+## Building from source
+
+You need the [Calypsi](https://www.calypsi.cc/) C compiler for the 65xx family and `make`.
+
+```
+cd src
+make mylisp65.prg CALYPSI=<path to your Calypsi installation>
+```
+
+`IDIOMA=es` builds the Spanish messages. `make` with no target also builds the test harnesses.
+
+---
 
 ### If you use MYLISP65.PRG on your own disk
 
 Since 1.1 the logo and the help text live **on the disk**, not inside the binary. Copy
-`BANNER.INI` and `HELP.INI` next to `MYLISP65.PRG` and everything works as on the supplied
+`dist/BANNER.INI` and `dist/HELP.INI` next to `MYLISP65.PRG` and everything works as on the supplied
 image. Without them the interpreter still runs normally — it just prints its name as plain
 text instead of the logo, and `HELP` reports the missing file.
 
@@ -119,7 +133,7 @@ The MEGA65 gives a C program a 32K window for code. Everything else lives in the
 Limits: 32,768 cells, 512 symbols of 15 significant characters, 255 strings of 63, and 500
 characters per expression. Nested `EVAL` is limited to 6 levels and nested parentheses to 55 —
 both are hard limits of the 6502's stacks, measured on the machine, and both report an error
-instead of failing. `DOCS/` has the details.
+instead of failing. `docs/` has the details.
 
 Built with the [Calypsi](https://www.calypsi.cc/) C compiler (`cc6502` / `ln6502`) for the
 45GS02 — not cc65.
@@ -128,7 +142,7 @@ Built with the [Calypsi](https://www.calypsi.cc/) C compiler (`cc6502` / `ln6502
 
 ## Documentation
 
-[`DOCS/TECHNICAL_REFERENCE.md`](DOCS/TECHNICAL_REFERENCE.md) — the full technical reference:
+[`docs/TECHNICAL_REFERENCE.md`](docs/TECHNICAL_REFERENCE.md) — the full technical reference:
 memory model, data types, the numeric system, special forms, the garbage collector, `LOAD`,
 depth limits and diagnostics, and a complete primitive reference.
 
@@ -169,7 +183,7 @@ architecture — fitting the interpreter into a 32K code window while the whole 
 lives in 8 MB of Attic RAM — and above all on generating test cases, including the 90-check
 regression battery that runs on the machine itself. That made the port substantially shorter.
 
-To be specific about what that means: **`DOCS/TECHNICAL_REFERENCE.md` was written by Claude** —
+To be specific about what that means: **`docs/TECHNICAL_REFERENCE.md` was written by Claude** —
 not from my earlier reference, but from the source code and from measurements taken on the
 machine. That was a deliberate choice, and it is the one that revealed that my older reference
 described a rational arithmetic the code had never implemented. I reviewed and validated it.
@@ -189,10 +203,11 @@ over from the QL and the Next.
 
 ## Licence
 
-Free to use, privately or commercially. **Programs you write in MyLISP65 are entirely
-yours** — no royalties, no permission needed — and you may ship the interpreter alongside
-them. The interpreter is distributed in binary form only; the source is not released.
+[MIT](LICENSE). You may use, copy, modify and distribute the interpreter and its source,
+privately or commercially, provided the copyright notice and licence text are kept. **Programs
+you write in MyLISP65 are entirely yours** — the licence claims nothing over them.
 
-See [LICENSE.txt](LICENSE.txt) for the full terms.
+The binary is compiled with the Calypsi C compiler and links against its runtime library,
+which remains subject to its own licence terms.
 
 Bug reports and comments are welcome.

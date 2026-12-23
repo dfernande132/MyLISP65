@@ -40,6 +40,12 @@ IDIOMA ?= en
 MESSAGES_SRC = messages_$(IDIOMA).c
 MESSAGES_OBJ = messages_$(IDIOMA).o
 
+# Arneses y sondas viven en ../tests. vpath los localiza; -I . les da las
+# cabeceras del interprete. Las reglas del binario principal no cambian.
+vpath %.c ../tests
+vpath %.h ../tests
+TESTFLAGS = -I .
+
 # Etapa 4: mylisp65.prg deja de ser el esqueleto y pasa a ser el
 # interprete de verdad -- enlaza el motor completo. Mismo conjunto que
 # EVAL_TEST_OBJS pero con main.o (el REPL) en vez de eval_test.o, mas
@@ -183,10 +189,10 @@ heap_ops.o: heap_ops.c heap_ops.h attic.h
 	$(CC) $(CFLAGS) heap_ops.c
 
 heap_test_ops.o: heap_test_ops.c heap_test_ops.h heap_ops.h
-	$(CC) $(CFLAGS) heap_test_ops.c
+	$(CC) $(CFLAGS) $(TESTFLAGS) --output-file=$@ $<
 
 heap_test.o: heap_test.c heap_ops.h heap_test_ops.h numprint.h petscii_display.h input.h
-	$(CC) $(CFLAGS) heap_test.c
+	$(CC) $(CFLAGS) $(TESTFLAGS) --output-file=$@ $<
 
 # --- Etapa 2: lexer, parser, printer ---
 lexer.o: lexer.c lexer.h
@@ -199,7 +205,7 @@ printer.o: printer.c printer.h heap_ops.h numprint.h petscii_display.h
 	$(CC) $(CFLAGS) printer.c
 
 parser_test_ops.o: parser_test_ops.c parser_test_ops.h lexer.h parser.h heap_ops.h
-	$(CC) $(CFLAGS) parser_test_ops.c
+	$(CC) $(CFLAGS) $(TESTFLAGS) --output-file=$@ $<
 
 # --- Etapa 3a: pila de tareas y evaluador iterativo ---
 pila_tareas.o: pila_tareas.c pila_tareas.h heap_ops.h attic.h
@@ -216,13 +222,13 @@ gc.o: gc.c gc.h heap_ops.h attic.h
 	$(CC) $(CFLAGS) gc.c
 
 gc_test.o: gc_test.c gc.h heap_ops.h lexer.h parser.h printer.h eval.h pila_tareas.h numprint.h petscii_display.h errores.h input.h colors.h
-	$(CC) $(CFLAGS) gc_test.c
+	$(CC) $(CFLAGS) $(TESTFLAGS) --output-file=$@ $<
 
 eval_test.o: eval_test.c heap_ops.h lexer.h parser.h printer.h eval.h eval_iterativo.h pila_tareas.h numprint.h petscii_display.h input.h colors.h
-	$(CC) $(CFLAGS) eval_test.c
+	$(CC) $(CFLAGS) $(TESTFLAGS) --output-file=$@ $<
 
 parser_test.o: parser_test.c heap_ops.h lexer.h parser.h printer.h parser_test_ops.h numprint.h petscii_display.h input.h colors.h
-	$(CC) $(CFLAGS) parser_test.c
+	$(CC) $(CFLAGS) $(TESTFLAGS) --output-file=$@ $<
 
 # --- Etapa 6: lectura de ficheros por KERNAL ---
 # fileio.o NO lleva CFLAGS_ETAPA: SIN_LOAD apaga la LLAMADA a LOAD desde
@@ -245,7 +251,7 @@ load.o: load.c load.h attic.h fileio.h lexer.h parser.h printer.h numprint.h pet
 	$(CC) $(CFLAGS) load.c
 
 file_test.o: file_test.c fileio.h numprint.h petscii_display.h input.h
-	$(CC) $(CFLAGS) file_test.c
+	$(CC) $(CFLAGS) $(TESTFLAGS) --output-file=$@ $<
 
 # Sonda MINIMA: un solo objeto propio, sin fileio.o siquiera. Ver la
 # cabecera de kernal_probe.c -- existe porque file_test.c descarrilo la
@@ -262,20 +268,20 @@ file_test.o: file_test.c fileio.h numprint.h petscii_display.h input.h
 # supuesto y nunca se verifico: que sizeof(StrSlot) y sizeof(SymSlot)
 # coinciden con TAM_STRSLOT_ATTIC y TAM_SYMSLOT_ATTIC.
 attic_test.o: attic_test.c heap_ops.h attic.h numprint.h petscii_display.h input.h
-	$(CC) $(CFLAGS) attic_test.c
+	$(CC) $(CFLAGS) $(TESTFLAGS) --output-file=$@ $<
 
 # Sonda de que TAMANOS de ranura calcula bien cc6502 (decisiones 7.13).
 mult_test.o: mult_test.c attic.h heap_ops.h numprint.h petscii_display.h input.h
-	$(CC) $(CFLAGS) mult_test.c
+	$(CC) $(CFLAGS) $(TESTFLAGS) --output-file=$@ $<
 
 kernal_probe.o: kernal_probe.c
-	$(CC) $(CFLAGS) kernal_probe.c
+	$(CC) $(CFLAGS) $(TESTFLAGS) --output-file=$@ $<
 
 kernal_probe_sr.o: kernal_probe.c
-	$(CC) $(CFLAGS) -DNOMBRE_FICHERO='"PRUEBA.TXT,S,R"' --output-file=kernal_probe_sr.o kernal_probe.c
+	$(CC) $(CFLAGS) -DNOMBRE_FICHERO='"PRUEBA.TXT,S,R"' $(TESTFLAGS) --output-file=kernal_probe_sr.o $<
 
 kernal_probe12.o: kernal_probe.c
-	$(CC) $(CFLAGS) -DDISPOSITIVO=12 --output-file=kernal_probe12.o kernal_probe.c
+	$(CC) $(CFLAGS) -DDISPOSITIVO=12 $(TESTFLAGS) --output-file=kernal_probe12.o $<
 
 # probe_noexiste -> dev 8, fichero que NO existe en el disco. Reproduce
 # de forma AISLADA el unico camino que descarrila la maquina: la apertura
@@ -285,7 +291,7 @@ kernal_probe12.o: kernal_probe.c
 # se recorre con pausa entre paso y paso, que es lo que hace legible el
 # punto exacto donde muere.
 kernal_probe_noexiste.o: kernal_probe.c
-	$(CC) $(CFLAGS) -DNOMBRE_FICHERO='"NOEXISTE.TXT"' --output-file=kernal_probe_noexiste.o kernal_probe.c
+	$(CC) $(CFLAGS) -DNOMBRE_FICHERO='"NOEXISTE.TXT"' $(TESTFLAGS) --output-file=kernal_probe_noexiste.o $<
 
 # -------------------------------------------------------------------------
 # El enlace SIEMPRE genera ln6502.lst con -l --cross-reference, y avisa si
