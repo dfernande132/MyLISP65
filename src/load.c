@@ -64,6 +64,7 @@ static void reportar_error_largo(void) {
 void DoLoad(const char *nombre) {
     char nombre_disco[MAXSTRLEN + 1];
     CellIdx raiz, valor;
+    int evalErrorAntes = EvalError, errorFlagAntes = ErrorFlag;
 
     if (cargando) {
         mostrar_error(MSG_LOAD_ANIDADO);
@@ -174,6 +175,13 @@ void DoLoad(const char *nombre) {
 
     fichero_cerrar();
     cargando = 0;
+
+    /* El ultimo error del fichero ya se mostro: no debe abortar la
+       expresion que llamo a LOAD. La memoria agotada si sigue subiendo. */
+    if (!HeapError) {
+        EvalError = evalErrorAntes;
+        ErrorFlag = errorFlagAntes;
+    }
 
     INK(COLOR_INSTRUC);
     fputs_ascii(MSG_CARGA_COMPLETADA);
