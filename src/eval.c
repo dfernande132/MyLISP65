@@ -224,10 +224,26 @@ CellIdx ExtendEnv(CellIdx params, CellIdx args, CellIdx env) {
 }
 
 void DefineGlobal(unsigned int symidx, CellIdx valor) {
-    CellIdx binding = Cons(MakeSym(symidx), valor);
-    CellIdx frameActual = GetCar(GlobalEnv);
-    CellIdx frameNuevo = Cons(binding, frameActual);
-    SetCar(GlobalEnv, frameNuevo);
+    CellIdx frame = GetCar(GlobalEnv);
+    CellIdx binding, symcell, nuevo;
+
+    /* Con la memoria agotada `valor` puede ser NIL_CELL (un constructor
+       fallo antes): no se machaca con el la definicion anterior. */
+    if (HeapError) return;
+
+    while (GetTag(frame) == TPAIR) {
+        binding = GetCar(frame);
+        symcell = GetCar(binding);
+        if (GetTag(symcell) == TSYM && GetSymIdx(symcell) == symidx) {
+            SetCdr(binding, valor);
+            return;
+        }
+        frame = GetCdr(frame);
+    }
+    binding = Cons(MakeSym(symidx), valor);
+    nuevo = Cons(binding, GetCar(GlobalEnv));
+    if (HeapError) return;      /* sin sitio: el marco global queda como estaba */
+    SetCar(GlobalEnv, nuevo);
 }
 
 /* Eval() es ahora un envoltorio de una linea sobre EvalIterativo()
