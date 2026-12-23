@@ -12,7 +12,7 @@ convenience, strict lexical scope, and type safety over silent coercion.
 **The CAS written for MyLISP runs on MyLISP65 without changes.** `examples/` includes CAS 2.0,
 exactly as published in [MyLISP-CAS](https://github.com/dfernande132/MyLISP-CAS).
 
-![MyLISP65 running on a MEGA65](screenshots/v1_1.png)
+![MyLISP65 running on a MEGA65](screenshots/v1_5.png)
 
 ---
 
