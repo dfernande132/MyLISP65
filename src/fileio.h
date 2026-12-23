@@ -124,4 +124,7 @@ int fichero_escribir(const unsigned char *origen, unsigned int n);
  * de enterarse de disco lleno, disco protegido, etc. */
 int fichero_escribir_cerrar(void);
 
+/* Cierra el canal de errores si quedo abierto. Se llama al salir. */
+void fichero_fin(void);
+
 #endif

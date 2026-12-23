@@ -20,6 +20,7 @@
 #ifndef SIN_GC
 #include "gc.h"
 #endif
+#include "fileio.h"
 
 /* =========================================================================
  * MyLISP65 - REPL (Etapa 4)
@@ -200,6 +201,7 @@ int main(void) {
     fputs_ascii(MSG_HASTA_PRONTO);
     con_putchar('\n');
     INK(COLOR_ENTRADA);
+    fichero_fin();
     salir_a_basic();
     return 0;
 }

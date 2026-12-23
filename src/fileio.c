@@ -276,9 +276,12 @@ static int leer_byte_bruto(unsigned char *destino) {
         return 0;
     }
 
+    /* Un error de disco tambien mueve el puntero de fuente al leer. */
+    fuente_guardar();
     if (__kernel_call_failed(k_chkin(logico))) {
         estado_ultimo = KERNAL_READST();
         KERNAL_CLRCHN();
+        fuente_restaurar();
         agotado = 1;
         return 0;
     }
@@ -286,6 +289,7 @@ static int leer_byte_bruto(unsigned char *destino) {
     c = KERNAL_CHRIN();
     estado_ultimo = KERNAL_READST();
     KERNAL_CLRCHN();
+    fuente_restaurar();
 
     if (estado_ultimo & (ST_ERROR_LECTURA | ST_DISPOSITIVO_AUSENTE)) {
         agotado = 1;
@@ -383,9 +387,11 @@ unsigned int fichero_leer_bloque(unsigned char *destino, unsigned int n) {
         destino[j++] = byte_adelantado;
     }
     if (!agotado && j < n) {
+        fuente_guardar();
         if (__kernel_call_failed(k_chkin(logico))) {
             estado_ultimo = KERNAL_READST();
             KERNAL_CLRCHN();
+            fuente_restaurar();
             agotado = 1;
             return j;
         }
@@ -403,6 +409,7 @@ unsigned int fichero_leer_bloque(unsigned char *destino, unsigned int n) {
             }
         }
         KERNAL_CLRCHN();
+        fuente_restaurar();
     }
     return j;
 }
@@ -433,8 +440,10 @@ int fichero_escribir(const unsigned char *origen, unsigned int n) {
     unsigned int i;
     unsigned char st;
 
+    fuente_guardar();
     if (__kernel_call_failed(k_chkout(ESCRITURA_LOGICO))) {
         KERNAL_CLRCHN();
+        fuente_restaurar();
         return 0;
     }
     for (i = 0; i < n; i++) {
@@ -442,7 +451,21 @@ int fichero_escribir(const unsigned char *origen, unsigned int n) {
     }
     st = KERNAL_READST();
     KERNAL_CLRCHN();
+    fuente_restaurar();
     return (st & (ST_DISPOSITIVO_AUSENTE | 0x03)) == 0;
+}
+
+static unsigned char canal_errores_abierto = 0;
+
+/* Al salir del interprete: el canal de errores se deja abierto durante la
+ * sesion (ver fichero_escribir_cerrar) y se cierra aqui. */
+void fichero_fin(void) {
+    if (canal_errores_abierto) {
+        fuente_guardar();
+        KERNAL_CLOSE(CANAL_ERRORES);
+        fuente_restaurar();
+        canal_errores_abierto = 0;
+    }
 }
 
 int fichero_escribir_cerrar(void) {
@@ -452,18 +475,25 @@ int fichero_escribir_cerrar(void) {
     fuente_guardar();
     KERNAL_CLOSE(ESCRITURA_LOGICO);
 
-    /* Canal de errores del DOS: "00, OK,00,00" -- dos digitos, coma. */
-    __set_logical_file(CANAL_ERRORES, FICHERO_DISPOSITIVO_D81, CANAL_ERRORES);
-    if (poner_nombre("") && !__kernel_call_failed(KERNAL_OPEN()) &&
+    /* Canal de errores del DOS: "00, OK,00,00". Se abre UNA vez y no se
+     * cierra: cerrar el 15 cierra en la unidad todos los ficheros, incluido
+     * el de un LOAD en curso. Se lee el mensaje entero, hasta el CR. */
+    if (!canal_errores_abierto) {
+        __set_logical_file(CANAL_ERRORES, FICHERO_DISPOSITIVO_D81, CANAL_ERRORES);
+        if (poner_nombre("") && !__kernel_call_failed(KERNAL_OPEN())) {
+            canal_errores_abierto = 1;
+        }
+    }
+    if (canal_errores_abierto &&
         !__kernel_call_failed(k_chkin(CANAL_ERRORES))) {
         d0 = KERNAL_CHRIN();
-        d1 = KERNAL_CHRIN();
-        (void)d1;
         /* codigos 00-19 son informativos; 20 en adelante, error */
         ok = (d0 == '0' || d0 == '1');
+        do {
+            d1 = KERNAL_CHRIN();
+        } while (d1 != 13 && KERNAL_READST() == 0);
     }
     KERNAL_CLRCHN();
-    KERNAL_CLOSE(CANAL_ERRORES);
     fuente_restaurar();
     return ok;
 }

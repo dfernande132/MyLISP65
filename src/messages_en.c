@@ -14,7 +14,7 @@
 /* Compilado CON --string-literals=shifted-petscii (ver Makefile). */
 
 const char *MSG_TITULO        = "  A LISP interpreter for the MEGA65";
-const char *MSG_VERSION       = "  Version 1.5 - Ported from MyLISP for Sinclair QL";
+const char *MSG_VERSION       = "  Version 1.5.2 - Ported from MyLISP for Sinclair QL";
 const char *MSG_COPYRIGHT     = "  Developed in 2026 by dfsantos";
 const char *MSG_INSTRUCCIONES = "  Type a line and press RETURN.";
 const char *MSG_ESCRIBE_BYE   = "  Type BYE to exit.";
