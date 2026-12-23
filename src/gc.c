@@ -141,26 +141,39 @@ static void CompactarStrtab(void) {
     unsigned int stridx, contador;
     unsigned char nuevo;
 
-    for (i = 0; i < MAXSTR; i++) STRMAP_PTR[i] = 0xFF;   /* 0xFF = aun sin remapear */
+    /* Se mueve en orden de INDICE, no de celda (F7): tras reciclar celdas
+     * los dos ordenes no coinciden y un movimiento en orden de celda pisaba
+     * cadenas aun sin mover. Asi cada destino es <= su origen. */
+    for (i = 0; i < MAXSTR; i++) STRMAP_PTR[i] = 0xFF;   /* 0xFF = muerta */
 
-    contador = 0;
+    /* 1: apuntar los indices vivos */
     for (i = 0; i < tope; i++) {
         if (GetMark(i) && GetTag(i) == TSTRING) {
             stridx = GetStrIdx(i);
-            /* Un acceso __huge por sentencia (regla de attic.h): el
-             * valor se lee a una local y se usa desde ahi, en vez de
-             * repetir STRMAP_PTR[stridx] en la comparacion, la
-             * asignacion y el SetCar de abajo. */
+            STRMAP_PTR[stridx] = 0;
+        }
+    }
+
+    /* 2: bajar los textos vivos, por indice ascendente */
+    contador = 0;
+    for (stridx = 0; stridx < nstrs; stridx++) {
+        nuevo = STRMAP_PTR[stridx];
+        if (nuevo != 0xFF) {
+            StrtabGet(stridx, buffer);
+            StrtabPut(contador, buffer);
+            nuevo = (unsigned char)contador;
+            STRMAP_PTR[stridx] = nuevo;
+            contador++;
+        }
+    }
+
+    /* 3: reescribir las celdas. Un acceso __huge por sentencia (regla de
+     * attic.h). SetCar escribe el campo donde vive el StrIdx (los mismos
+     * dos bytes: los accesores son tag-agnosticos, heap_ops.h) */
+    for (i = 0; i < tope; i++) {
+        if (GetMark(i) && GetTag(i) == TSTRING) {
+            stridx = GetStrIdx(i);
             nuevo = STRMAP_PTR[stridx];
-            if (nuevo == 0xFF) {
-                StrtabGet(stridx, buffer);
-                StrtabPut(contador, buffer);
-                nuevo = (unsigned char)contador;
-                STRMAP_PTR[stridx] = nuevo;
-                contador++;
-            }
-            /* SetCar escribe el campo donde vive el StrIdx (los mismos
-             * dos bytes: los accesores son tag-agnosticos, heap_ops.h) */
             SetCar(i, (CellIdx)nuevo);
         }
     }
