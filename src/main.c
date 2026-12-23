@@ -134,6 +134,11 @@ int main(void) {
 
         raiz = ParseExpr();
 
+        if (HeapError) {            /* tabla o heap llenos al leer */
+            recuperar_memoria();
+            continue;
+        }
+
         if (ErrorFlag) {
             /* El mensaje concreto ya lo mostro el lexer o el parser --
              * aqui solo se restaura la tinta y se sigue. Un error NO

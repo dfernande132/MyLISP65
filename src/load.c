@@ -114,6 +114,8 @@ void DoLoad(const char *nombre) {
 
         raiz = ParseExpr();
 
+        if (HeapError) break;       /* tabla o heap llenos al leer */
+
         if (ErrorFlag) {
             /* El mensaje concreto ya lo mostro el lexer o el parser. Un
              * error NO aborta la carga: el resto del fichero se sigue
