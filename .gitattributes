@@ -1,0 +1,2 @@
+# No convertir finales de linea (los ficheros Commodore usan CR)
+* -text

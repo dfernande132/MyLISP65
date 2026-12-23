@@ -1,0 +1,9 @@
+# Salida de compilacion
+src/*.o
+src/*.elf
+src/*.prg
+src/*.lst
+__pycache__/
+
+# Documentos de trabajo, solo en local
+internal/

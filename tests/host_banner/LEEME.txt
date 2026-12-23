@@ -1,0 +1,31 @@
+Arnes de host para la pantalla de arranque
+==========================================
+Viene de design/mylisp65/host_banner/ (6 sep 2026). NO forma parte del
+build de MEGA65.
+
+Compila inicio.c con gcc en el PC, captura TODOS los bytes que
+mostrar_inicio() manda a pantalla y reconstruye la rejilla de 80x25 con
+la TINTA de cada celda. Sirve para ver el layout y los colores sin
+arrancar Xemu.
+
+  sh host_banner/ver.sh        (desde port65/)
+
+Ya ha pagado su coste dos veces:
+
+  1. En design/ destapo que el '~' de la primera linea del logo dejaba
+     la tinta de acento activa -- la tinta del editor de pantalla es
+     estado GLOBAL y el salto de linea NO la restaura -- y las cuatro
+     lineas siguientes salian enteras en el color del "65". De ahi que
+     banner_line() fije la tinta en CADA linea.
+  2. Al traer el diseno a port65 confirmo que el port estaba bien: el
+     mapa de tintas muestra 'g' (verde claro) en "MYLISP" y 'G' (verde)
+     en "65" en LAS CINCO filas. Si el invariante de arriba se hubiera
+     perdido por el camino, las filas 2 a 5 saldrian enteras en 'G'.
+
+Tambien es lo que confirma que la linea de copyright ya NO es invisible:
+sale en gris claro, no en el gris oscuro que era identico al FONDO.
+
+LO QUE ESTE ARNES NO PUEDE DECIR
+--------------------------------
+Si el KERNAL del MEGA65 dibuja CHR$(18)/CHR$(146) como video inverso en
+80 columnas. Eso solo lo contesta Xemu -- y ya esta verificado alli.
