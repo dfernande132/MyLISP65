@@ -159,6 +159,17 @@ parts that turned out to contradict the older documentation.
 
 ## Changelog
 
+**v1.5.1** — bug fixes. Upgrade recommended: 1.1 and 1.5 could silently corrupt strings.
+
+- Fixed: the garbage collector could overwrite one string with another.
+- Running out of memory (cells, symbols, strings or recursion depth) no longer ends or freezes the
+  session: it prints an error and returns to the prompt.
+- Redefining a global no longer consumes memory.
+- Malformed `DEFINE`, `DEFUN`, `COND` and `LET`, and fractions with a zero denominator, are now
+  reported as errors.
+- An error inside a loaded file no longer aborts the expression that called `LOAD`.
+- Shift+Space is read as a space.
+
 **v1.5** — the common MyLISP 1.5 language.
 
 - `(CAR NIL)` and `(CDR NIL)` return `NIL`.
