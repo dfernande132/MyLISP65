@@ -332,11 +332,11 @@ kernal_probe_noexiste.o: kernal_probe.c
 # -------------------------------------------------------------------------
 ifeq ($(OS),Windows_NT)
 mylisp65.prg: $(REPL_OBJS)
-	$(LN) --target=$(TARGET) --output-format=prg -l --cross-reference -o mylisp65.prg $(LINKSCRIPT_REPL) $(REPL_OBJS)
+	$(LN) --target=$(TARGET) --output-format=prg --rtattr exit=simplified -l --cross-reference -o mylisp65.prg $(LINKSCRIPT_REPL) $(REPL_OBJS)
 	@powershell -NoProfile -Command "$$pc = [char]37; $$ls = Select-String -Path ln6502.lst -Pattern ('^program\s.*[0-9]+\.[0-9]+' + $$pc); if ($$ls) { $$pct = [double]([regex]::Match($$ls[0].Line, ('([0-9]+\.[0-9]+)' + $$pc)).Groups[1].Value); Write-Host ('Ventana program: ' + $$pct); if ($$pct -ge 85) { Write-Host 'AVISO: umbral de 85 (puerta del mecanismo de modulos)' } elseif ($$pct -ge 75) { Write-Host 'AVISO: umbral de 75 (umbral de accion)' } }"
 else
 mylisp65.prg: $(REPL_OBJS)
-	$(LN) --target=$(TARGET) --output-format=prg -l --cross-reference -o mylisp65.prg $(LINKSCRIPT_REPL) $(REPL_OBJS)
+	$(LN) --target=$(TARGET) --output-format=prg --rtattr exit=simplified -l --cross-reference -o mylisp65.prg $(LINKSCRIPT_REPL) $(REPL_OBJS)
 	@awk '/^program / && $$4 ~ /%$$/ { pct=$$4; sub("%","",pct); printf "Ventana program: %s%%\n", pct; if (pct+0 >= 85) print "AVISO: umbral de 85 (puerta del mecanismo de modulos)"; else if (pct+0 >= 75) print "AVISO: umbral de 75 (umbral de accion)"; }' ln6502.lst
 endif
 
