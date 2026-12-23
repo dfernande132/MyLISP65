@@ -1,4 +1,4 @@
-# MyLISP65 v1.1 — Technical Reference
+# MyLISP65 v1.5 — Technical Reference
 
 A LISP interpreter for the MEGA65, written in C and compiled with Calypsi (`cc6502`/`ln6502`).
 
@@ -24,8 +24,8 @@ convenience, strict lexical scope, and type safety over silent coercion.
 
 - **Lexer** — tokenises character by character: integers, rationals, floats, symbols, strings
   and delimiters.
-- **Parser** — recursive descent, building the tree as linked pairs in the heap. It has a
-  depth limit (§13).
+- **Parser** — recursive descent on nesting, iterative along lists, building the tree as linked
+  pairs in the heap. It has a depth limit (§13).
 - **Evaluator** — `EvalIterativo`, **a single loop with no C recursion**, driven by an
   explicit task stack. A LISP program's recursion depth **does not consume the CPU stack**,
   which on the 6502 is 256 bytes and runs out at 84 frames.
@@ -34,7 +34,21 @@ convenience, strict lexical scope, and type safety over silent coercion.
 
 **All the large state lives in Attic RAM**, the MEGA65's 8 MB, reached through 32-bit `__huge`
 pointers: the heap, both tables, the task stack, and the auxiliary stacks of the GC and of
-`EQUAL`. The 32K program window (`0x2001-0xbfff`) holds nothing but code.
+`EQUAL`.
+
+In the first 64K:
+
+| region | contents |
+|---|---|
+| `$0100-$01FF` | processor stack (256 B) |
+| `$1600-$1EFF` | zero-initialised variables |
+| `$2001-$BFFF` | program: code, constants, data and the 256 B disk buffer (40K window) |
+| `$C000-$CFFF` | C stack (4,096 B) |
+
+`$C000-$CFFF` is where the MEGA65 maps its interface ROM (`$D030` bit 5). The interpreter banks
+it out at start-up and back in on exit. The screen, the keyboard and interrupts work without it;
+**disk access does not**, so every KERNAL disk call goes through a small assembly wrapper that
+banks it in for the duration of that call only.
 
 | Attic RAM region | size |
 |---|---|
@@ -61,14 +75,14 @@ pointers: the heap, both tables, the task stack, and the auxiliary stacks of the
 | characters per expression | **500** | `ERR: expression too long`, input discarded |
 | integers | ±2,147,483,647 | `ERR: overflow` (§4) |
 | nested `EVAL` | **6** | `ERR: eval nested too deeply` (§13) |
-| nested parentheses | **55** | `ERR: expression too deeply nested` (§13) |
+| nested parentheses | **32** | `ERR: Expression too deeply nested` (§13) |
 
 Two warnings that practice has charged for:
 
 **Symbols are never freed.** The GC compacts the string table but does not touch the symbol
 table — which is correct, since an interned symbol can be referenced from anywhere, but it
 means that loading three files in a row ADDS UP their symbols. A freshly started interpreter
-holds 49; loading the regression battery plus `CAS.LSP` and `PCAS.LSP` leaves about 204.
+holds only its built-in names; loading the regression battery plus `CAS.LSP` and `PCAS.LSP` leaves about 204.
 
 **15 significant characters, and the truncation is silent.** `CALCULATE-SUMS` and
 `CALCULATE-SUMR` are the same symbol. With the previous limit of 8 this bit for real:
@@ -291,6 +305,8 @@ variable with a primitive's name hides it:
 | `(NEW)` | restarts the interpreter, asking for confirmation. Returns `VOID` |
 | `(SYMBOLS)` | lists the user's symbols. Returns `VOID` |
 
+`(DIR)`, `(SAVE "name")` and `(RESTORE "name")` are described in §11.
+
 `(SYMBOLS)` lists newest first and **shows shadowed bindings too**: if you have done
 `DEFINE X` twice, `X` appears twice.
 
@@ -344,7 +360,7 @@ text, not a command.
 
 **`HELP`** at the prompt prints the built-in reference, pausing every 22 lines. Like `BYE` it is
 a command and not a LISP form: no parentheses, no return value, and it cannot appear inside an
-expression. The text comes from `HELP.INI` on the disk, so it costs nothing in the 32K code
+expression. The text comes from `HELP.INI` on the disk, so it costs nothing in the program
 window and can be edited without recompiling; if the file is missing, `HELP` says so rather than
 falling back to a reduced copy built into the binary. The start-up logo works the same way, from
 `BANNER.INI`.
@@ -385,6 +401,29 @@ The collector does run during a `LOAD`, between expressions, at the same 80% thr
 
 ---
 
+### `DIR`, `SAVE` and `RESTORE`
+
+`(DIR)` lists the `.LSP` and `.MLS` files on device 8, in directory order, with their size in
+blocks, and the blocks free.
+
+`(SAVE "name")` writes an image of the Lisp state: cells, symbols, strings and the global
+environment. Without an extension `.MLS` is added; names are at most 16 characters and may not
+contain `, : * ? = @ "`. An existing file is replaced. Free space is checked before writing.
+Typed as a whole line at the prompt, it collects garbage first. It can also be used inside a
+program or a loaded file, without that collection.
+
+`(RESTORE "name")` replaces the whole state with the image. It only works typed as a whole line
+at the prompt: inside a function or a `LOAD` it gives `ERR: RESTORE only works typed at the
+prompt`. A file that is not an image (`ERR: not a valid image`) leaves the state untouched. An
+image that is damaged further in (`ERR: corrupt image; memory reset`) leaves a fresh
+interpreter, as after `(NEW)`.
+
+The image takes 30 bytes plus 8 per cell, 16 per symbol and 64 per string. It is specific to
+this port: images are not interchangeable with other MyLISP versions. The random seed and the
+`STATUS` peaks are not saved.
+
+---
+
 ## 12. Primitive quick reference
 
 Everything in this section was measured by running it, not deduced.
@@ -393,8 +432,8 @@ Everything in this section was measured by running it, not deduced.
 
 | function | result |
 |---|---|
-| `(CAR l)` | first element. **`ERR: expected list`** if `l` is `NIL` or an atom |
-| `(CDR l)` | rest. Same error in the same cases |
+| `(CAR l)` | first element. `(CAR NIL)` is `NIL`; **`ERR: expected list`** for other atoms |
+| `(CDR l)` | rest. Same rules as `CAR` |
 | `(CONS x y)` | new pair. `(CONS 1 2)` prints `(1 . 2)` |
 | `(LIST ...)` | list of the arguments. `(LIST)` is `NIL` |
 | `(APPEND a b)` | concatenates; `a` is rebuilt, `b` is shared |
@@ -441,23 +480,35 @@ Everything in this section was measured by running it, not deduced.
 `STRCAT` accepts strings, symbols, integers and rationals (`(STRCAT "a" 1/2)` gives `"a1/2"`).
 **It does not accept floats**: you get `ERR: expected symbol/str`.
 
+### Random numbers and keyboard input
+
+| function | notes |
+|---|---|
+| `(RANDOM n)` | integer from 0 to n-1; `n` from 1 to 2147483647. xorshift32 |
+| `(SEED n)` | sets the seed (0 is taken as 1). Without it every session repeats the same sequence. `(SEED 1)` then three `(RANDOM 100)` give 69, 89, 61 |
+| `(READ)` | reads one expression, prompt `? `, over several lines if needed, and returns it unevaluated |
+| `(READ-LINE)` | reads one line of free text and returns a list of words. Spaces and `, . ; : ! ? " ( )` separate; up to 9 digits with an optional `-` make an integer, anything else an upper-cased symbol. An empty line gives `NIL` |
+
+`READ` and `READ-LINE` always read the keyboard, also while a file is being loaded.
+
 ---
 
 ## 13. Depth limits and diagnostics
 
-Three traversals do consume the C stack, and all three are bounded. The 6502's stack is 256
-bytes, and an insufficient stack **corrupts memory without raising an error**, so these limits
-are not cosmetic.
+Three traversals consume the processor's stacks, and all three are bounded. An overflow
+**corrupts memory without raising an error**, so these limits are not cosmetic.
 
-| traversal | limit | cost per level | what consumes it |
-|---|---|---|---|
-| parser | 55 | ~8 B | parenthesis nesting |
-| printer | 32 | ~82 B | nesting of the structure being printed |
-| evaluator re-entry | **6** | **713 B** | nested `(EVAL '(EVAL ...))`, and `LOAD` |
+| traversal | limit | what consumes it |
+|---|---|---|
+| parser | 64 units: 32 nested parentheses (a `'` costs one unit) | parenthesis nesting |
+| printer | 32 | nesting of the structure being printed |
+| evaluator re-entry | **6** | nested `(EVAL '(EVAL ...))`, and `LOAD` |
 
-The per-level costs are measured, not estimated. They are what sets the limits: the C stack is
-4096 bytes, so evaluator re-entry runs out first by a wide margin, at 3097 bytes for 6 levels.
-A seventh level would take 3810 and an eighth 4523 — past the end.
+The parser spends 4 bytes of the 256-byte processor stack per parenthesis (read from the
+generated code); `parser.c` is compiled with `--no-cross-call` for that reason, because with the
+optimisation it took 6 and hung at 32 levels. The printer uses about 82 bytes of C stack per
+level and each evaluator re-entry 713, measured: 3,097 of the 4,096 bytes at 6 levels, so a
+seventh and eighth level would run past the end.
 
 A LISP program's own recursion is **not** in this table: it lives in the task stack in Attic
 RAM, with 8192 entries. That is the whole point of the iterative evaluator.
@@ -469,22 +520,12 @@ Heap: 4211/32768 (12%, live 4211)
 Symbols: 141/512
 Strings: 13/255
 GC: 0 runs, last freed 0
-peaks: parser 23/55 print 1 eval 3/6 tasks 28/8192
+peaks: parser 23/64 print 1 eval 3/6 tasks 28/8192
 ```
 
 **All four are SESSION maxima**, not current values, and only `(NEW)` resets them. They exist so
 limits can be calibrated from data rather than by eye: if `eval` reaches `6/6` on legitimate
 code, the limit is too low.
-
-Reference figures, measured loading the regression battery plus `CAS.LSP` and `PCAS.LSP` back to
-back: **parser 31**, print 4, eval 3, tasks 29. That 31 matches the figure estimated by
-simulation for `CAS.LSP` much earlier in development — two independent methods, the same number.
-
-**The C stack is 4096 bytes and has now been measured** (it was an open gap in 1.0). The
-measurement is what produced the limits in the table above, and it found a real defect: in 1.0
-the evaluator re-entry limit was 8, which is two levels past what the stack holds. Because the C
-stack sits directly above the program's own code in this memory map, overflowing it rewrote the
-running program and dropped the machine into the monitor with no error. Fixed in 1.1.
 
 **One combined case remains unmeasured and is worth knowing about.** The limits above were each
 measured alone. Printing a deeply nested structure from inside deeply nested `EVAL`s adds the
@@ -552,7 +593,11 @@ every level builds lists.
 
 ## 15. Notes for anyone touching the code
 
-Two things you will not deduce by reading the sources, and that cost time to find:
+With the interface ROM banked in, C code cannot read its own stack: anything that runs in that
+window must be assembly, and anything the KERNAL reads then (a file name) must be copied out of
+the C stack first.
+
+Two more things you will not deduce by reading the sources, and that cost time to find:
 
 **No expression combines two computed values in 32-bit arithmetic, and every Attic RAM slot is
 a power of two.** With certain expression shapes, `cc6502` produces an address with its two low

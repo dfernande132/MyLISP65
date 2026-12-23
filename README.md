@@ -9,11 +9,10 @@ brought to the MEGA65 — **the same language**, not a variant.
 It is built as an engine for computer algebra: it favours mathematical exactness over
 convenience, strict lexical scope, and type safety over silent coercion.
 
-**The CAS written for MyLISP runs on MyLISP65 without a single change.** `CAS.LSP` in
-`examples/` is the same file, byte for byte, that runs on the QL and the Next — see
-[MyLISP-CAS](https://github.com/dfernande132/MyLISP-CAS).
+**The CAS written for MyLISP runs on MyLISP65 without changes.** `examples/` includes CAS 2.0,
+exactly as published in [MyLISP-CAS](https://github.com/dfernande132/MyLISP-CAS).
 
-![MyLISP65 1.1 running on a MEGA65](screenshots/v1_1.png)
+![MyLISP65 running on a MEGA65](screenshots/v1_1.png)
 
 ---
 
@@ -33,6 +32,9 @@ At the `>` prompt, load any example with the interpreter's own `LOAD` — not BA
 (LOAD "CAS.LSP")
 (LOAD "PCAS.LSP")     ; needs CAS.LSP loaded first
 ```
+
+`(DIR)` lists what is on the disk. `(SAVE "WORK")` stores every definition in `WORK.MLS` and
+`(RESTORE "WORK")` brings it back.
 
 Every expression in the file is evaluated and its result printed. `HELP` shows the built-in
 reference, `(STATUS)` reports heap, symbol and string usage, and `BYE` exits. `HELP` and `BYE`
@@ -64,7 +66,8 @@ docs/           technical reference
 screenshots/    screenshots used in this page
 ```
 
-The `.LSP` files in `examples/` are byte for byte the same as the ones inside the disk image.
+The `.LSP` files in `examples/` have the same content as the ones inside the disk image; the
+disk copies use CR line endings.
 
 ## Building from source
 
@@ -98,8 +101,11 @@ a section heading; `=` makes it a title. The marker itself is never printed.
 
 | file | what it does |
 |---|---|
-| `CAS.LSP` | a computer algebra system written in LISP — the reason the interpreter exists ([its own repository](https://github.com/dfernande132/MyLISP-CAS)) |
+| `CAS.LSP` | CAS 2.0, a computer algebra system written in LISP — the reason the interpreter exists ([its own repository](https://github.com/dfernande132/MyLISP-CAS)) |
 | `PCAS.LSP` | exercises the CAS chapter by chapter. Load `CAS.LSP` first |
+| `CASREG.LSP` | CAS regression checks. Load `CAS.LSP` first |
+| `CASAUTO.LSP` | random self-test of the CAS (`RANDOM`/`SEED`). Load `CAS.LSP` first |
+| `CASIN.LSP` | interactive infix input (`READ`): type `(CAS)`. Load `CAS.LSP` first |
 | `DERIVA.LSP` | symbolic differentiation |
 | `SORT.LSP` | selection sort over lists |
 | `ORDEN.LSP` | higher-order functions: MAP, FILTER, folds |
@@ -110,12 +116,13 @@ a section heading; `=` makes it a title. The marker itself is never printed.
 
 ## How it works
 
-The MEGA65 gives a C program a 32K window for code. Everything else lives in the 8 MB of
-**Attic RAM**, reached through Calypsi's 32-bit `__huge` pointers.
+The program lives in a 40K window (`$2001-$BFFF`), its C stack in the 4K at `$C000` (with the
+interface ROM banked out, and banked back in only around disk calls), and everything else in the
+8 MB of **Attic RAM**, reached through Calypsi's 32-bit `__huge` pointers.
 
 - **A 32,768-cell heap in Attic RAM.** The whole interpreter state — heap, symbol table,
   string table, task stack, GC stacks — takes 0.52 MB of the 8 MB, and not one byte of the
-  32K window.
+  program window.
 - **An iterative evaluator.** A LISP program's recursion depth lives in an explicit task
   stack in Attic RAM, not on the 6502 hardware stack — which is 256 bytes and runs out at 84
   frames. Deep recursion is limited by the heap, not by the CPU.
@@ -124,16 +131,15 @@ The MEGA65 gives a C program a 32K window for code. Everything else lives in the
 - **Exact rational arithmetic.** `(/ 1 3)` is `1/3`, not `0`. Results are always reduced, and
   collapse back to an integer when the denominator is 1. Arithmetic overflow is detected and
   reported rather than wrapping silently.
-- **Files are read from a D81 through the KERNAL**, so `(LOAD "CAS.LSP")` works from the
-  interpreter itself.
+- **Files are read and written on a D81 through the KERNAL**: `LOAD`, `DIR`, `SAVE` and
+  `RESTORE` work from the interpreter itself.
 
 - **The start-up screen reports the CPU speed**, read from the hardware rather than assumed.
   On a stock MEGA65 it says 40.5 MHz: the KERNAL enables fast mode before any user code runs.
 
 Limits: 32,768 cells, 512 symbols of 15 significant characters, 255 strings of 63, and 500
-characters per expression. Nested `EVAL` is limited to 6 levels and nested parentheses to 55 —
-both are hard limits of the 6502's stacks, measured on the machine, and both report an error
-instead of failing. `docs/` has the details.
+characters per expression. Nested `EVAL` is limited to 6 levels and nested parentheses to 32 —
+both protect the processor's stacks, and both report an error instead of failing. `docs/` has the details.
 
 Built with the [Calypsi](https://www.calypsi.cc/) C compiler (`cc6502` / `ln6502`) for the
 45GS02 — not cc65.
@@ -152,6 +158,19 @@ parts that turned out to contradict the older documentation.
 ---
 
 ## Changelog
+
+**v1.5** — the common MyLISP 1.5 language.
+
+- `(CAR NIL)` and `(CDR NIL)` return `NIL`.
+- `RANDOM` and `SEED`: a reproducible xorshift32 sequence, the same on every MyLISP 1.5.
+- `READ` and `READ-LINE`: keyboard input from inside a program.
+- `DIR`, `SAVE` and `RESTORE`: list the disk, and save and recover the whole Lisp state.
+- Lists of any length can be read; nesting goes up to 32 levels (was 27).
+- CAS 2.0 and its test and input programs are on the disk.
+- About 4 KB freed inside the program window by moving the C stack to `$C000`.
+
+The seven new names are now primitives: a program that defines `RANDOM`, `SEED`, `READ`,
+`READ-LINE`, `SAVE`, `RESTORE` or `DIR` as its own function will no longer reach it.
 
 **v1.1** — appearance and stability.
 

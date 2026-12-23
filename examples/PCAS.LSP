@@ -1,6 +1,6 @@
 ; ===========================================================
-; PCAS10 - Pruebas del Capitulo 10
-; (identico al PCAS.lisp maestro en su estado actual)
+; PCAS - Fichero de pruebas del CAS (se ejecuta sobre CAS.lisp)
+; ===========================================================
 
 ; -- Capitulo 2: SUBST y EVALEXPR --
 
