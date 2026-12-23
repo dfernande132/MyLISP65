@@ -20,8 +20,7 @@
  *         byte), sobre todo lo anterior
  * ========================================================================= */
 
-extern unsigned int SYM_DIR, SYM_SAVE, SYM_RESTORE;   /* internados en eval_init */
-extern unsigned int SYM_VOID;
+#include "eval.h"   /* SYM_* */
 
 /* Puerta de los builtins DIR/SAVE/RESTORE (args ya evaluados). */
 CellIdx IoBuiltin(unsigned int sym, CellIdx args);

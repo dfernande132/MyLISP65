@@ -27,25 +27,6 @@ int EvalError = 0;
 CellIdx GlobalEnv;
 CellIdx T_CELL;
 
-static unsigned int SYM_T, SYM_NIL;
-static unsigned int SYM_PLUS, SYM_MINUS, SYM_TIMES, SYM_DIVIDE;
-static unsigned int SYM_EQUALS, SYM_LT, SYM_GT, SYM_LE, SYM_GE;
-/* Grupo A: primitivas de listas */
-static unsigned int SYM_CAR, SYM_CDR, SYM_CONS, SYM_ATOM, SYM_EQ, SYM_NOT;
-static unsigned int SYM_LIST, SYM_APPEND, SYM_EQUAL, SYM_NULL;
-static unsigned int SYM_EVAL;
-/* Grupo B: predicados de tipo */
-static unsigned int SYM_NUMBERP, SYM_SYMBOLP, SYM_LISTP;
-/* Grupo D: entrada/salida */
-static unsigned int SYM_PRINT, SYM_DISPLAY, SYM_NEWLINE;
-unsigned int SYM_VOID;   /* no static: repl.c/load.c necesitan comprobarlo */
-/* Grupo F: aritmetica que falta */
-static unsigned int SYM_DIV, SYM_MOD;
-/* Grupo E: strings/simbolos */
-static unsigned int SYM_SYMNAME, SYM_STRLT, SYM_STRCAT;
-/* 1.5 */
-static unsigned int SYM_RANDOM, SYM_SEED, SYM_READ, SYM_READLINE;
-unsigned int SYM_DIR, SYM_SAVE, SYM_RESTORE;   /* no static: los usa io.c */
 /* NOTA: SYM_IF/COND/DEFINE/LAMBDA/LOAD/AND/OR/PROGN/LET/DEFUN/STATUS/
    CLEAN/NEW/SYMBOLS ya NO se declaran aqui -- solo los usaba la
    maquinaria recursiva de formas especiales, ahora borrada porque
@@ -104,6 +85,12 @@ static float ValorComoFloat(CellIdx c) {
 }
 #endif
 
+static const char nombres_iniciales[] =
+    "T\0NIL\0+\0-\0*\0/\0=\0<\0>\0<=\0>=\0CAR\0CDR\0CONS\0ATOM\0EQ\0"
+    "NOT\0LIST\0APPEND\0EQUAL\0NULL\0EVAL\0NUMBERP\0SYMBOLP\0LISTP\0"
+    "PRINT\0DISPLAY\0NEWLINE\0VOID\0DIV\0MOD\0SYMNAME\0STR<\0STRCAT\0"
+    "RANDOM\0SEED\0READ\0READ-LINE\0DIR\0SAVE\0RESTORE\0";
+
 void eval_init(void) {
     EvalError = 0;
     PilaTareasInit();   /* una sola vez -- EvalIterativo YA NO la llama
@@ -112,56 +99,14 @@ void eval_init(void) {
                                 imprescindible tras (NEW), que reinterna
                                 todo desde cero con indices distintos */
 
-    SYM_T      = InternSym("T");
-    SYM_NIL    = InternSym("NIL");
-
-    SYM_PLUS   = InternSym("+");
-    SYM_MINUS  = InternSym("-");
-    SYM_TIMES  = InternSym("*");
-    SYM_DIVIDE = InternSym("/");
-    SYM_EQUALS = InternSym("=");
-    SYM_LT     = InternSym("<");
-    SYM_GT     = InternSym(">");
-    SYM_LE     = InternSym("<=");
-    SYM_GE     = InternSym(">=");
-
-    SYM_CAR    = InternSym("CAR");
-    SYM_CDR    = InternSym("CDR");
-    SYM_CONS   = InternSym("CONS");
-    SYM_ATOM   = InternSym("ATOM");
-    SYM_EQ     = InternSym("EQ");
-    SYM_NOT    = InternSym("NOT");
-    SYM_LIST   = InternSym("LIST");
-    SYM_APPEND = InternSym("APPEND");
-    SYM_EQUAL  = InternSym("EQUAL");
-    SYM_NULL   = InternSym("NULL");
-
-    SYM_EVAL   = InternSym("EVAL");
-
-    SYM_NUMBERP = InternSym("NUMBERP");
-    SYM_SYMBOLP = InternSym("SYMBOLP");
-    SYM_LISTP   = InternSym("LISTP");
-
-    SYM_PRINT   = InternSym("PRINT");
-    SYM_DISPLAY = InternSym("DISPLAY");
-    SYM_NEWLINE = InternSym("NEWLINE");
-    SYM_VOID    = InternSym("VOID");
-
-    SYM_DIV = InternSym("DIV");
-    SYM_MOD = InternSym("MOD");
-
-    SYM_SYMNAME = InternSym("SYMNAME");
-    SYM_STRLT   = InternSym("STR<");
-    SYM_STRCAT  = InternSym("STRCAT");
-
-    /* 1.5 */
-    SYM_RANDOM   = InternSym("RANDOM");
-    SYM_SEED     = InternSym("SEED");
-    SYM_READ     = InternSym("READ");
-    SYM_READLINE = InternSym("READ-LINE");
-    SYM_DIR      = InternSym("DIR");
-    SYM_SAVE     = InternSym("SAVE");
-    SYM_RESTORE  = InternSym("RESTORE");
+    /* En el orden del enum SYM_* de eval.h: el indice de cada nombre es su
+       constante (parser_init() ya ha internado QUOTE en el 0). */
+    {
+        const char *p;
+        for (p = nombres_iniciales; *p != '\0'; p += strlen(p) + 1) {
+            InternSym(p);
+        }
+    }
 
     T_CELL = MakeSym(SYM_T);
 
