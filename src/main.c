@@ -7,6 +7,7 @@
 #include "commands.h"
 #include "messages.h"
 #include "input.h"
+#include "io.h"
 #include "numprint.h"
 #include "lexer.h"
 #include "parser.h"
@@ -134,7 +135,9 @@ int main(void) {
         }
 
         EvalError = 0;
-        valor = Eval(raiz, GlobalEnv);
+        if (!IoNivelSuperior(raiz, &valor)) {   /* 1.5: SAVE/RESTORE literales */
+            valor = Eval(raiz, GlobalEnv);
+        }
 
         if (!EvalError) {
             /* EsVoid: DISPLAY/NEWLINE y el grupo STATUS/CLEAN/NEW/SYMBOLS

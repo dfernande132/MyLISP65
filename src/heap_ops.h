@@ -285,4 +285,14 @@ long LiveUsagePercent(void);
  * asumirlo -- mismo criterio que uso Math65 en su 3.17. */
 unsigned char heap_tam_celda(void);
 
+/* 1.5: SAVE / RESTORE */
+void HeapSnapCells(CellIdx base, unsigned int n, unsigned char *buf);
+void HeapSnapSyms(unsigned int base, unsigned int n, unsigned char *buf);
+void HeapSnapStrs(unsigned int base, unsigned int n, unsigned char *buf);
+void HeapRestoreBegin(CellIdx ncells, unsigned int nsy, unsigned int nst);
+int  HeapRestoreCells(CellIdx base, unsigned int n, unsigned char *buf,
+                      CellIdx ncells, unsigned int nsy, unsigned int nst);
+void HeapRestoreSyms(unsigned int base, unsigned int n, unsigned char *buf);
+void HeapRestoreStrs(unsigned int base, unsigned int n, unsigned char *buf);
+
 #endif

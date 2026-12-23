@@ -460,3 +460,126 @@ long LiveUsagePercent(void) {
     p = p / (long)MAXCELL;
     return p;
 }
+
+/* =========================================================================
+ * 1.5: SAVE / RESTORE (io.c). La disposicion de la celda y las zonas de
+ * Attic son privadas de este fichero; io.c solo mueve bytes entre su bufer
+ * y el disco. Un solo acceso __huge por sentencia.
+ * ========================================================================= */
+static void attic_a_ram(unsigned char *buf, const unsigned char __huge *p,
+                        unsigned int n) {
+    unsigned int i;
+    unsigned char c;
+    for (i = 0; i < n; i++) {
+        c = p[i];
+        buf[i] = c;
+    }
+}
+
+static void ram_a_attic(unsigned char __huge *p, const unsigned char *buf,
+                        unsigned int n) {
+    unsigned int i;
+    unsigned char c;
+    for (i = 0; i < n; i++) {
+        c = buf[i];
+        p[i] = c;
+    }
+}
+
+/* Copia 'n' celdas desde 'base' a 'buf' (8 bytes cada una) con la marca a 0. */
+void HeapSnapCells(CellIdx base, unsigned int n, unsigned char *buf) {
+    unsigned int k;
+
+    attic_a_ram(buf, (unsigned char __huge *)&HEAP_PTR[base], n << 3);
+    for (k = 0; k < n; k++) {
+        ((Cell *)(buf + (k << 3)))->mark = 0;
+    }
+}
+
+void HeapSnapSyms(unsigned int base, unsigned int n, unsigned char *buf) {
+    attic_a_ram(buf, (unsigned char __huge *)&SYMTAB_PTR[base], n << 4);
+}
+
+void HeapSnapStrs(unsigned int base, unsigned int n, unsigned char *buf) {
+    attic_a_ram(buf, (unsigned char __huge *)&STRTAB_PTR[base], n << 6);
+}
+
+/* Deja el heap VACIO con las dimensiones de la imagen: a partir de aqui el
+ * estado anterior ya no existe. */
+void HeapRestoreBegin(CellIdx ncells, unsigned int nsy, unsigned int nst) {
+    freelist = FREELIST_NONE;
+    nextfree = ncells;
+    celdasLibres = 0;
+    nsyms = nsy;
+    nstrs = nst;
+    ErrorFlag = 0;
+    HeapError = 0;
+    NIL_CELL = 0;
+}
+
+/* Valida y guarda 'n' celdas leidas del disco en 'buf'. Toda referencia
+ * tiene que caer dentro de la imagen. Reconstruye la lista de libres: cada
+ * TFREE apunta a la anterior y la cabeza es la ultima (igual que HeapSweep).
+ * Devuelve 0 si alguna celda no es valida. */
+int HeapRestoreCells(CellIdx base, unsigned int n, unsigned char *buf,
+                     CellIdx ncells, unsigned int nsy, unsigned int nst) {
+    unsigned int k;
+    Cell *c;
+    CellIdx idx;
+
+    for (k = 0; k < n; k++) {
+        c = (Cell *)(buf + (k << 3));
+        idx = (CellIdx)(base + k);
+        c->mark = 0;
+        if ((idx == 0) != (c->tag == TNIL)) return 0;   /* NIL = celda 0 */
+        switch (c->tag) {
+        case TPAIR:
+            if (c->payload.par.car >= ncells || c->payload.par.cdr >= ncells) return 0;
+            break;
+        case TRAT:
+            if (c->payload.par.car >= ncells) return 0;
+            break;
+        case TSYM:
+            if (c->payload.sym_idx >= nsy) return 0;
+            break;
+        case TSTRING:
+            if (c->payload.str_idx >= nst) return 0;
+            break;
+        case TCLOSURE:
+            if (c->payload.closure.params >= ncells ||
+                c->payload.closure.cuerpo >= ncells ||
+                c->payload.closure.entorno >= ncells) return 0;
+            break;
+        case TFREE:
+            c->payload.par.cdr = freelist;
+            freelist = idx;
+            celdasLibres++;
+            break;
+        case TINT: case TFLOAT: case TNIL:
+            break;
+        default:
+            return 0;
+        }
+    }
+    ram_a_attic((unsigned char __huge *)&HEAP_PTR[base], buf, n << 3);
+    return 1;
+}
+
+/* Guarda 'n' nombres de simbolo (16 B cada uno). */
+void HeapRestoreSyms(unsigned int base, unsigned int n, unsigned char *buf) {
+    unsigned int k;
+
+    for (k = 0; k < n; k++) {
+        buf[(k << 4) + SYMLEN] = 0;
+    }
+    ram_a_attic((unsigned char __huge *)&SYMTAB_PTR[base], buf, n << 4);
+}
+
+void HeapRestoreStrs(unsigned int base, unsigned int n, unsigned char *buf) {
+    unsigned int k;
+
+    for (k = 0; k < n; k++) {
+        buf[(k << 6) + MAXSTRLEN] = 0;
+    }
+    ram_a_attic((unsigned char __huge *)&STRTAB_PTR[base], buf, n << 6);
+}

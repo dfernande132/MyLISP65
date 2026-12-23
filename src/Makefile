@@ -55,7 +55,7 @@ TESTFLAGS = -I .
 # entrada_multilinea.o, inicio.o y commands.o, que el arnes no necesita.
 REPL_OBJS = inicio.o input.o commands.o help.o $(MESSAGES_OBJ) numprint.o petscii_display.o consola.o errores.o \
             heap_ops.o lexer.o parser.o printer.o pila_tareas.o eval.o racional.o eval_iterativo.o gc.o \
-            entrada_multilinea.o fileio.o load.o main.o rom_c000.o arranque_c000.o
+            entrada_multilinea.o fileio.o load.o main.o io.o rom_c000.o arranque_c000.o
 
 # Arnes aislado del heap (Etapa 1). NO comparte nada con mylisp65.prg:
 # ni main.o, ni inicio.o, ni los mensajes. Mismo criterio de arneses
@@ -87,11 +87,11 @@ PARSER_TEST_OBJS = heap_ops.o lexer.o parser.o racional.o printer.o numprint.o p
 # Calypsi son ELF y nm los lee, asi que esto se puede verificar sin
 # compilar en la maquina de destino.
 EVAL_TEST_OBJS = heap_ops.o lexer.o parser.o printer.o pila_tareas.o eval.o racional.o eval_iterativo.o gc.o errores.o \
-                 numprint.o petscii_display.o consola.o input.o fileio.o rom_c000.o load.o entrada_multilinea.o $(MESSAGES_OBJ) eval_test.o
+                 numprint.o petscii_display.o consola.o input.o fileio.o rom_c000.o load.o entrada_multilinea.o io_stub.o $(MESSAGES_OBJ) eval_test.o
 
 # Arnes del recolector (Etapa 5).
 GC_TEST_OBJS = heap_ops.o lexer.o parser.o printer.o pila_tareas.o eval.o racional.o eval_iterativo.o gc.o \
-               errores.o numprint.o petscii_display.o consola.o input.o fileio.o rom_c000.o load.o entrada_multilinea.o $(MESSAGES_OBJ) gc_test.o
+               errores.o numprint.o petscii_display.o consola.o input.o fileio.o rom_c000.o load.o entrada_multilinea.o io_stub.o $(MESSAGES_OBJ) gc_test.o
 
 # Sonda aislada de lectura de ficheros (Etapa 6). El conjunto de objetos
 # mas pequeno de todo el proyecto: NO enlaza heap, lexer, parser ni
@@ -220,7 +220,7 @@ parser_test_ops.o: parser_test_ops.c parser_test_ops.h lexer.h parser.h heap_ops
 pila_tareas.o: pila_tareas.c pila_tareas.h heap_ops.h attic.h
 	$(CC) $(CFLAGS) pila_tareas.c
 
-eval.o: eval.c eval.h load.h gc.h heap_ops.h attic.h lexer.h parser.h printer.h messages.h colors.h errores.h pila_tareas.h eval_iterativo.h numprint.h petscii_display.h input.h entrada_multilinea.h
+eval.o: eval.c eval.h load.h gc.h heap_ops.h attic.h lexer.h parser.h printer.h messages.h colors.h errores.h pila_tareas.h eval_iterativo.h numprint.h petscii_display.h input.h entrada_multilinea.h io.h
 	$(CC) $(CFLAGS) eval.c
 
 eval_iterativo.o: eval_iterativo.c eval_iterativo.h eval.h load.h heap_ops.h pila_tareas.h messages.h colors.h petscii_display.h errores.h
@@ -248,6 +248,12 @@ rom_c000.o: rom_c000.s
 
 arranque_c000.o: arranque_c000.s
 	$(AS) --target=$(TARGET) arranque_c000.s
+
+io.o: io.c io.h fileio.h heap_ops.h eval.h gc.h parser.h colors.h messages.h errores.h petscii_display.h consola.h
+	$(CC) $(CFLAGS) io.c
+
+io_stub.o: io_stub.c io.h eval.h heap_ops.h
+	$(CC) $(CFLAGS) $(TESTFLAGS) --output-file=$@ $<
 
 fileio.o: fileio.c fileio.h
 	$(CC) $(CFLAGS) fileio.c

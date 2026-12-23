@@ -37,6 +37,8 @@ extern bool          k_chkin(uint8_t fd);
 extern unsigned char k_chrin(void);
 extern void          k_clrchn(void);
 extern unsigned char k_readst(void);
+extern bool          k_chkout(uint8_t fd);
+extern void          k_chrout(unsigned char c);
 
 #define KERNAL_OPEN    k_open
 #define KERNAL_CLOSE   k_close
@@ -53,9 +55,11 @@ extern unsigned char k_readst(void);
  * vida en Commodore para leer un fichero de datos: la secundaria 0 esta
  * reservada para LOAD y la 1 para SAVE, cualquier otra (2-14) abre un
  * canal de datos normal. */
-#define FICHERO_LOGICO      2
+#define FICHERO_LOGICO_BASE    2
+#define FICHERO_LOGICO_ANIDADO 4
 #define DIRECCION_SECUNDARIA 2
 
+static unsigned char logico = FICHERO_LOGICO_BASE;   /* el del lector actual */
 static unsigned char estado_ultimo = 0;
 static int hay_fichero_abierto = 0;
 static char nombre_fijo[32];
@@ -121,26 +125,33 @@ unsigned char fichero_ultimo_estado(void) {
     return estado_ultimo;
 }
 
-int fichero_abrir(const char *nombre, unsigned char dispositivo) {
-    if (hay_fichero_abierto) {
-        fichero_cerrar();
-    }
-
-    /* El DOS lee el nombre con la ROM puesta: si estuviera en cstack
-     * ($C000) leeria ROM. Copia fuera. 16 caracteres mas ",S,R" es lo
-     * maximo que admite un D81. */
+/* El DOS lee el nombre con la ROM puesta: si estuviera en cstack ($C000)
+ * leeria ROM. Se copia fuera. */
+static int poner_nombre(const char *nombre) {
     if (strlen(nombre) >= sizeof(nombre_fijo)) {
         return 0;
     }
     strcpy(nombre_fijo, nombre);
+    __set_filename(nombre_fijo, (uint8_t)strlen(nombre_fijo));
+    return 1;
+}
+
+int fichero_abrir_sec(const char *nombre, unsigned char dispositivo,
+                      unsigned char secundaria) {
+    if (hay_fichero_abierto) {
+        fichero_cerrar();
+    }
 
     estado_ultimo = 0;
     agotado = 0;
 
     fuente_guardar();
 
-    __set_logical_file(FICHERO_LOGICO, dispositivo, DIRECCION_SECUNDARIA);
-    __set_filename(nombre_fijo, (uint8_t)strlen(nombre_fijo));
+    __set_logical_file(logico, dispositivo, secundaria);
+    if (!poner_nombre(nombre)) {
+        fuente_restaurar();
+        return 0;
+    }
 
     /* __kernel_call_failed() es un intrinseco de Calypsi
      * (calypsi/intrinsics6502.h) que mira el acarreo despues de la
@@ -148,7 +159,7 @@ int fichero_abrir(const char *nombre, unsigned char dispositivo) {
      * es de donde viene el patron -- no es invencion nuestra. */
     if (__kernel_call_failed(KERNAL_OPEN())) {
         estado_ultimo = KERNAL_READST();
-        KERNAL_CLOSE(FICHERO_LOGICO);
+        KERNAL_CLOSE(logico);
         fuente_restaurar();
         return 0;
     }
@@ -158,7 +169,7 @@ int fichero_abrir(const char *nombre, unsigned char dispositivo) {
 
     estado_ultimo = KERNAL_READST();
     if (estado_ultimo != 0) {
-        KERNAL_CLOSE(FICHERO_LOGICO);
+        KERNAL_CLOSE(logico);
         fuente_restaurar();
         return 0;
     }
@@ -193,10 +204,10 @@ int fichero_abrir(const char *nombre, unsigned char dispositivo) {
      * ===================================================================== */
     hay_byte_adelantado = 0;
 
-    if (__kernel_call_failed(k_chkin(FICHERO_LOGICO))) {
+    if (__kernel_call_failed(k_chkin(logico))) {
         estado_ultimo = KERNAL_READST();
         KERNAL_CLRCHN();
-        KERNAL_CLOSE(FICHERO_LOGICO);
+        KERNAL_CLOSE(logico);
         fuente_restaurar();
         return 0;
     }
@@ -206,7 +217,7 @@ int fichero_abrir(const char *nombre, unsigned char dispositivo) {
     KERNAL_CLRCHN();
 
     if (estado_ultimo & (ST_ERROR_LECTURA | ST_DISPOSITIVO_AUSENTE)) {
-        KERNAL_CLOSE(FICHERO_LOGICO);
+        KERNAL_CLOSE(logico);
         fuente_restaurar();
         return 0;   /* no existe, o no se puede leer */
     }
@@ -220,10 +231,14 @@ int fichero_abrir(const char *nombre, unsigned char dispositivo) {
     return 1;
 }
 
+int fichero_abrir(const char *nombre, unsigned char dispositivo) {
+    return fichero_abrir_sec(nombre, dispositivo, DIRECCION_SECUNDARIA);
+}
+
 void fichero_cerrar(void) {
     fuente_guardar();
     KERNAL_CLRCHN();
-    KERNAL_CLOSE(FICHERO_LOGICO);
+    KERNAL_CLOSE(logico);
     fuente_restaurar();
     hay_fichero_abierto = 0;
     agotado = 0;
@@ -261,7 +276,7 @@ static int leer_byte_bruto(unsigned char *destino) {
         return 0;
     }
 
-    if (__kernel_call_failed(k_chkin(FICHERO_LOGICO))) {
+    if (__kernel_call_failed(k_chkin(logico))) {
         estado_ultimo = KERNAL_READST();
         KERNAL_CLRCHN();
         agotado = 1;
@@ -318,4 +333,137 @@ int fichero_leer_linea(char *destino, int max) {
 
     destino[j] = '\0';
     return (j > 0) ? 1 : 0;   /* ultima linea sin salto final */
+}
+
+/* Lector ANIDADO (v1.5). SAVE y DIR pueden ejecutarse DENTRO de un LOAD, que
+ * tiene su fichero abierto: leer el directorio con el mismo fichero logico
+ * lo cerraria y la carga acabaria en silencio. fichero_apilar() guarda el
+ * estado del lector (el fichero del LOAD sigue abierto en el KERNAL) y pasa
+ * a otro fichero logico; fichero_desapilar() cierra el anidado y lo
+ * restaura. Un solo nivel de anidamiento. */
+static unsigned char pila_logico, pila_estado, pila_byte;
+static int pila_abierto, pila_agotado, pila_hay_byte;
+
+void fichero_apilar(void) {
+    pila_logico = logico;
+    pila_estado = estado_ultimo;
+    pila_byte = byte_adelantado;
+    pila_abierto = hay_fichero_abierto;
+    pila_agotado = agotado;
+    pila_hay_byte = hay_byte_adelantado;
+    logico = FICHERO_LOGICO_ANIDADO;
+    hay_fichero_abierto = 0;
+    agotado = 0;
+    hay_byte_adelantado = 0;
+}
+
+void fichero_desapilar(void) {
+    fichero_cerrar();   /* el anidado */
+    logico = pila_logico;
+    estado_ultimo = pila_estado;
+    byte_adelantado = pila_byte;
+    hay_fichero_abierto = pila_abierto;
+    agotado = pila_agotado;
+    hay_byte_adelantado = pila_hay_byte;
+}
+
+/* v1.5. Lectura de bytes sin interpretar. Misma mecanica que
+ * leer_linea_real(): primero el byte de la sonda, luego un solo CHKIN para
+ * todo el bloque, y EOF = ST 0x40 AL DEVOLVER el ultimo byte (ese byte
+ * vale). */
+unsigned int fichero_leer_bloque(unsigned char *destino, unsigned int n) {
+    unsigned int j = 0;
+    unsigned char c;
+
+    if (!hay_fichero_abierto) {
+        return 0;
+    }
+    if (hay_byte_adelantado && n > 0) {
+        hay_byte_adelantado = 0;
+        destino[j++] = byte_adelantado;
+    }
+    if (!agotado && j < n) {
+        if (__kernel_call_failed(k_chkin(logico))) {
+            estado_ultimo = KERNAL_READST();
+            KERNAL_CLRCHN();
+            agotado = 1;
+            return j;
+        }
+        while (j < n) {
+            c = KERNAL_CHRIN();
+            estado_ultimo = KERNAL_READST();
+            if (estado_ultimo & (ST_ERROR_LECTURA | ST_DISPOSITIVO_AUSENTE)) {
+                agotado = 1;
+                break;
+            }
+            destino[j++] = c;
+            if (estado_ultimo & ST_EOF) {
+                agotado = 1;
+                break;
+            }
+        }
+        KERNAL_CLRCHN();
+    }
+    return j;
+}
+
+/* ---- escritura (v1.5) ---------------------------------------------------
+ * Fichero logico 3, secundaria 3. El canal de SALIDA solo esta activo
+ * durante cada fichero_escribir(): CHKOUT redirige CHROUT, y entre llamada
+ * y llamada hay que poder pintar por pantalla. */
+#define ESCRITURA_LOGICO      3
+#define ESCRITURA_SECUNDARIA  3
+#define CANAL_ERRORES        15
+
+int fichero_escribir_abrir(const char *nombre_dos) {
+    fuente_guardar();
+    __set_logical_file(ESCRITURA_LOGICO, FICHERO_DISPOSITIVO_D81,
+                       ESCRITURA_SECUNDARIA);
+    if (!poner_nombre(nombre_dos) ||
+        __kernel_call_failed(KERNAL_OPEN()) || KERNAL_READST() != 0) {
+        KERNAL_CLOSE(ESCRITURA_LOGICO);
+        fuente_restaurar();
+        return 0;
+    }
+    fuente_restaurar();
+    return 1;
+}
+
+int fichero_escribir(const unsigned char *origen, unsigned int n) {
+    unsigned int i;
+    unsigned char st;
+
+    if (__kernel_call_failed(k_chkout(ESCRITURA_LOGICO))) {
+        KERNAL_CLRCHN();
+        return 0;
+    }
+    for (i = 0; i < n; i++) {
+        k_chrout(origen[i]);
+    }
+    st = KERNAL_READST();
+    KERNAL_CLRCHN();
+    return (st & (ST_DISPOSITIVO_AUSENTE | 0x03)) == 0;
+}
+
+int fichero_escribir_cerrar(void) {
+    unsigned char d0, d1;
+    int ok = 0;
+
+    fuente_guardar();
+    KERNAL_CLOSE(ESCRITURA_LOGICO);
+
+    /* Canal de errores del DOS: "00, OK,00,00" -- dos digitos, coma. */
+    __set_logical_file(CANAL_ERRORES, FICHERO_DISPOSITIVO_D81, CANAL_ERRORES);
+    if (poner_nombre("") && !__kernel_call_failed(KERNAL_OPEN()) &&
+        !__kernel_call_failed(k_chkin(CANAL_ERRORES))) {
+        d0 = KERNAL_CHRIN();
+        d1 = KERNAL_CHRIN();
+        (void)d1;
+        /* codigos 00-19 son informativos; 20 en adelante, error */
+        ok = (d0 == '0' || d0 == '1');
+    }
+    KERNAL_CLRCHN();
+    KERNAL_CLOSE(CANAL_ERRORES);
+    fuente_restaurar();
+    return ok;
 }

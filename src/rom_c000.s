@@ -8,6 +8,7 @@
 ;;; Al salir se deja la ROM como estaba. Conserva A, X, Y y los indicadores.
 
               .extern __chkin
+              .extern __chkout
 
               .section zdata, bss
 previo:       .space  1
@@ -75,4 +76,18 @@ k_clrchn:
 k_readst:
               jsr     rom_poner
               jsr     0xffb7
+              jmp     rom_quitar
+
+              .section code
+              .public k_chkout
+k_chkout:
+              jsr     rom_poner
+              jsr     __chkout
+              jmp     rom_quitar
+
+              .section code
+              .public k_chrout
+k_chrout:
+              jsr     rom_poner
+              jsr     0xffd2
               jmp     rom_quitar

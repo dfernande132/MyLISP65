@@ -63,6 +63,17 @@ const char *MSG_NO_DISPONIBLE            = "no disponible aun (etapa 5)";
 const char *MSG_EXPRESION_LARGA = "ERR: expresion demasiado larga";
 const char *MSG_RANDOM_RANGO = "ERR: RANDOM necesita un entero > 0";
 const char *MSG_FIN_ENTRADA = "ERR: fin de la entrada";
+const char *MSG_IO_ESPERA_NOMBRE     = "ERR: se esperaba un nombre de fichero (cadena)";
+const char *MSG_IO_NOMBRE_INVALIDO   = "ERR: nombre de fichero no valido";
+const char *MSG_IO_DISCO             = "ERR: error de disco";
+const char *MSG_SAVE_NO_CABE         = "ERR: no hay espacio en el disco";
+const char *MSG_RESTORE_SOLO_PROMPT  = "ERR: RESTORE solo funciona tecleado en el prompt";
+const char *MSG_IMAGEN_INVALIDA      = "ERR: no es una imagen valida";
+const char *MSG_IMAGEN_CORRUPTA      = "ERR: imagen corrupta; memoria reiniciada";
+const char *MSG_DIR_LIBRES           = " bloques libres";
+const char *MSG_IO_GUARDANDO         = "Guardando ";
+const char *MSG_IO_RECUPERANDO       = "Recuperando ";
+const char *MSG_IO_HECHO             = "Hecho.";
 
 /* --- LOAD (Etapa 6) --- */
 const char *MSG_CARGANDO            = "Cargando ";

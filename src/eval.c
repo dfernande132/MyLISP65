@@ -21,6 +21,7 @@
 #include "eval_iterativo.h"
 #include "pila_tareas.h"
 #include "entrada_multilinea.h"
+#include "io.h"
 
 int EvalError = 0;
 CellIdx GlobalEnv;
@@ -44,6 +45,7 @@ static unsigned int SYM_DIV, SYM_MOD;
 static unsigned int SYM_SYMNAME, SYM_STRLT, SYM_STRCAT;
 /* 1.5 */
 static unsigned int SYM_RANDOM, SYM_SEED, SYM_READ, SYM_READLINE;
+unsigned int SYM_DIR, SYM_SAVE, SYM_RESTORE;   /* no static: los usa io.c */
 /* NOTA: SYM_IF/COND/DEFINE/LAMBDA/LOAD/AND/OR/PROGN/LET/DEFUN/STATUS/
    CLEAN/NEW/SYMBOLS ya NO se declaran aqui -- solo los usaba la
    maquinaria recursiva de formas especiales, ahora borrada porque
@@ -53,6 +55,8 @@ static unsigned int SYM_RANDOM, SYM_SEED, SYM_READ, SYM_READLINE;
 CellIdx EvalStatus(void);
 CellIdx EvalClean(void);
 CellIdx EvalNew(void);
+void EvalReiniciar(void);
+int EvalEnlazar(void);
 CellIdx EvalSymbols(void);
 int EsBuiltin(unsigned int sym);
 CellIdx AplicarBuiltin(unsigned int sym, CellIdx args);
@@ -155,6 +159,9 @@ void eval_init(void) {
     SYM_SEED     = InternSym("SEED");
     SYM_READ     = InternSym("READ");
     SYM_READLINE = InternSym("READ-LINE");
+    SYM_DIR      = InternSym("DIR");
+    SYM_SAVE     = InternSym("SAVE");
+    SYM_RESTORE  = InternSym("RESTORE");
 
     T_CELL = MakeSym(SYM_T);
 
@@ -381,6 +388,25 @@ static void petscii_input_to_ascii_confirm(char *buf) {
     else if (c >= 193 && c <= 218) buf[0] = (char)(c - 128);
 }
 
+void EvalReiniciar(void) {
+    heap_ops_init();
+    parser_init();
+    parser_reset_pico();   /* (NEW) rearranca: los picos de la sesion
+                              anterior ya no describen nada */
+    eval_init();
+}
+
+/* Tras RESTORE: GlobalEnv y T_CELL vienen de la imagen. Se invalida la
+ * cache de simbolos del evaluador y se comprueba que los indices propios
+ * coinciden con los de esta compilacion. 1 = todo en orden. */
+int EvalEnlazar(void) {
+    PilaTareasInit();
+    EvalIterativoReset();
+    return InternSym("T") == SYM_T && InternSym("STRCAT") == SYM_STRCAT &&
+           InternSym("READ-LINE") == SYM_READLINE &&
+           InternSym("RESTORE") == SYM_RESTORE;
+}
+
 CellIdx EvalNew(void) {
     char confirm[16];
 
@@ -399,11 +425,7 @@ CellIdx EvalNew(void) {
         INK(COLOR_INSTRUC);
         fputs_ascii(MSG_NEW_REINICIANDO);
         con_putchar('\n');
-        heap_ops_init();
-        parser_init();
-        parser_reset_pico();   /* (NEW) rearranca: los picos de la sesion
-                                  anterior ya no describen nada */
-        eval_init();
+        EvalReiniciar();
     } else {
         INK(COLOR_INSTRUC);
         fputs_ascii(MSG_NEW_CANCELADO);
@@ -527,7 +549,8 @@ int EsBuiltin(unsigned int sym) {
            sym == SYM_DIV || sym == SYM_MOD ||
            sym == SYM_SYMNAME || sym == SYM_STRLT || sym == SYM_STRCAT ||
            sym == SYM_RANDOM || sym == SYM_SEED || sym == SYM_READ ||
-           sym == SYM_READLINE;
+           sym == SYM_READLINE || sym == SYM_DIR || sym == SYM_SAVE ||
+           sym == SYM_RESTORE;
 }
 
 #define OP_SUMA  0
@@ -1006,6 +1029,11 @@ CellIdx AplicarBuiltin(unsigned int sym, CellIdx args) {
         read_anunciar(0);
         leer_teclado(Line, MAXLEN);
         return LineaALista(Line);
+    }
+
+    /* 1.5: DIR, SAVE, RESTORE -- una sola puerta (io.c) */
+    if (sym == SYM_DIR || sym == SYM_SAVE || sym == SYM_RESTORE) {
+        return IoBuiltin(sym, args);
     }
 
     /* --- comparadores: binarios, no variadicos --- */

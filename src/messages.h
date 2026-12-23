@@ -114,6 +114,17 @@ extern const char *MSG_NO_DISPONIBLE;
 extern const char *MSG_EXPRESION_LARGA;
 extern const char *MSG_RANDOM_RANGO;
 extern const char *MSG_FIN_ENTRADA;
+extern const char *MSG_IO_ESPERA_NOMBRE;
+extern const char *MSG_IO_NOMBRE_INVALIDO;
+extern const char *MSG_IO_DISCO;
+extern const char *MSG_SAVE_NO_CABE;
+extern const char *MSG_RESTORE_SOLO_PROMPT;
+extern const char *MSG_IMAGEN_INVALIDA;
+extern const char *MSG_IMAGEN_CORRUPTA;
+extern const char *MSG_DIR_LIBRES;
+extern const char *MSG_IO_GUARDANDO;
+extern const char *MSG_IO_RECUPERANDO;
+extern const char *MSG_IO_HECHO;
 
 /* --- LOAD (Etapa 6) ---
  * Los tres primeros son los de load.c de MyLISP_Next, con los mismos
