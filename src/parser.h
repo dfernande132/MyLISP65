@@ -15,91 +15,23 @@
  *
  *   2. GUARD DE PROFUNDIDAD -- pieza NUEVA, no existe en el Next.
  *
- * El porque del guard, con los numeros delante:
+ * ParseList() recorre los elementos de una lista en un BUCLE (desde la
+ * 1.5; hasta la 1.1 se llamaba a si misma una vez por elemento), asi que
+ * la recursion de C depende SOLO del anidamiento. La pila de HARDWARE son
+ * 256 bytes fijos, sin guard y sin aviso: de ahi el contador.
  *
- * ParseExpr() y ParseList() son mutuamente recursivas, y ParseList() se
- * llama a si misma UNA VEZ POR ELEMENTO de la lista (`rest =
- * ParseList()` despues de `first = ParseExpr()`). O sea que la
- * profundidad de recursion de C no depende solo del anidamiento de
- * parentesis: crece tambien con la LONGITUD de cada lista. En el Z80
- * eso era tolerable. En el 6502 la pila de HARDWARE son 256 bytes
- * fijos, sin guard y sin aviso: al desbordarse pisa direcciones de
- * retorno y el programa salta a memoria basura. Math65 se comio
- * exactamente ese cuelgue (decisiones.md 3.76/3.80: 14 niveles de
- * parentesis bien, 15 cuelgue, con 7 JSR por nivel ~= 105 JSR).
+ * El contador sube 1 por cada '(', 1 por cada elemento mientras dura su
+ * ParseExpr() y 1 por cada comilla: cada nivel de parentesis cuesta 2.
  *
- * MEDIDO sobre los nueve programas LISP reales del proyecto,
- * simulando EL CONTADOR TAL COMO ESTA ESCRITO (que cuenta los dos
- * puntos de recursion de ParseList mas la bajada de ParseExpr):
- *
- *     TicTacToe.lsp  33      CAS.lsp        31      DERIVA.lsp  28
- *     SORT.lsp       25      BASIC.lsp      24      ORDEN.lsp   23
- *     test.lsp       23      REGRESS.lsp    21      PCAS.lsp    17
- *
- * O sea que el objetivo del proyecto necesita 31 y el programa mas
- * exigente de la carpeta necesita 33. El primer valor que se puso (32)
- * habria roto CAS.LSP por un nivel -- el error se detecto al recalcular
- * la simulacion tras arreglar la colocacion del guard, no en Xemu.
- *
- * TECHO REAL, MEDIDO EN XEMU (Dani, 5 sep 2026, bloque 4 de la bateria):
- *
- *     anidado 40 (contador  80) -> sobrevive
- *     anidado 50 (contador 100) -> CUELGA
- *
- * Encaja con lo que midio Math65 para su propia gramatica (~105 JSR de
- * presupuesto antes de desbordar la pila hardware, decisiones.md
- * 3.76/3.81) -- dos parsers distintos, mismo techo de maquina, que es
- * justo lo que cabia esperar si el limite es la pagina 1 del 6502 y no
- * el codigo.
- *
- * De ahi sale el numero: el contador tiene que quedarse entre los 33
- * que exige la carga real y los 80 que aguanta la maquina.
- *
- *     33  <---- 55 ----> 80
- *     |          |        |
- *     lo que     tope     ultimo valor
- *     pide       elegido  que sobrevive
- *     TicTacToe
- *
- * 55 deja un 66% de margen por encima de lo que hace falta y un 31% por
- * debajo de lo que se sabe que aguanta. El margen inferior importa mas
- * de lo que parece: los 80 se midieron con el arnes llamando a
- * ParseExpr casi desde main(), y en la Etapa 6 quien llamara sera
- * load.c, con varios marcos mas ya apilados debajo.
- */
+ * TOPE 64 = 32 niveles, igual que en C64 (decision de Dani, 23 dic 2026).
+ * Ultima medida del techo, con el parser recursivo (Etapa 2, decisiones
+ * 3.6/3.10): contador 80 sobrevive, 84 cuelga. Con el bucle NO se ha
+ * vuelto a medir el techo; PDEEP.LSP (32 niveles) comprueba que 64 cabe.
+ * Sigue sin medir un parser al tope DENTRO de un eval profundo.
+ * ========================================================================= */
 
-/* Valor por DEFECTO de ParserTope -- ver el razonamiento de arriba.
- * Volver a medirlo cuando el evaluador anada sus propios marcos. */
-/* SE QUEDA EN 55. Bajado a 38 el 13 nov 2026 y REVERTIDO el mismo dia:
- * la razon para bajarlo era falsa.
- *
- * Lo que se creyo: que el "contador 80" de las entradas 3.6/3.10 estaba
- * en otra escala que este tope, y que por tanto 55 quedaba POR ENCIMA
- * del techo de la maquina (anidamiento 42) y el guard no saltaba nunca.
- *
- * Lo que dice la MEDICION (13 nov 2026): PDEEP.LSP, con 38 anidamientos,
- * hace saltar el guard con el tope en 38. Si el parser contara un nivel
- * por parentesis no habria saltado -> cuenta DOS. Luego "anidado 40
- * (contador 80)" esta en las MISMAS unidades que este tope, no en otra,
- * y la escala de la 3.10 era correcta:
- *
- *     31   33   55        80        84
- *     |    |    |         |         |
- *     CAS  TTT  tope      ultimo    cuelga
- *               (27 pares)que aguanta
- *
- * 55 queda un 31% por debajo de los 80 que sobreviven. Era un numero
- * bien puesto desde el principio.
- *
- * Coste real en cstack, medido con PDEEP: 308 bytes a profundidad 38, o
- * sea ~8 bytes por nivel. A 55 serian ~440 bytes. El limite del parser
- * NO es el cstack: es la pagina 1 del 6502, igual que decia la 3.6.
- *
- * SIGUE ABIERTO lo que ya senalaba la 3.10: estos 80 se midieron en la
- * Etapa 2, antes de que el evaluador anadiera sus propios marcos POR
- * DEBAJO. Un parser a 55 DENTRO de un eval profundo no esta medido
- * (es lo que pretende WORST.LSP). */
-#define PROFUNDIDAD_MAXIMA 55
+/* Valor por DEFECTO de ParserTope -- ver el razonamiento de arriba. */
+#define PROFUNDIDAD_MAXIMA 64
 
 /* El tope efectivo es una VARIABLE, no la constante. Cuesta dos bytes y
  * permite calibrar sin recompilar: el arnes de pruebas lo sube para

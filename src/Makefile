@@ -201,8 +201,11 @@ heap_test.o: heap_test.c heap_ops.h heap_test_ops.h numprint.h petscii_display.h
 lexer.o: lexer.c lexer.h
 	$(CC) $(CFLAGS) lexer.c
 
+# --no-cross-call: sin ello el optimizador mete la llamada a ParseExpr en un
+# fragmento aparte y cada nivel de parentesis gasta 6 B de pila hardware en
+# vez de 4; con 32 niveles se colgaba (decisiones 10.6).
 parser.o: parser.c parser.h lexer.h heap_ops.h messages.h colors.h petscii_display.h errores.h
-	$(CC) $(CFLAGS) parser.c
+	$(CC) $(CFLAGS) --no-cross-call parser.c
 
 printer.o: printer.c printer.h heap_ops.h numprint.h petscii_display.h
 	$(CC) $(CFLAGS) printer.c
