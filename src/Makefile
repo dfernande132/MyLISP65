@@ -220,7 +220,7 @@ parser_test_ops.o: parser_test_ops.c parser_test_ops.h lexer.h parser.h heap_ops
 pila_tareas.o: pila_tareas.c pila_tareas.h heap_ops.h attic.h
 	$(CC) $(CFLAGS) pila_tareas.c
 
-eval.o: eval.c eval.h load.h gc.h heap_ops.h attic.h lexer.h parser.h printer.h messages.h colors.h errores.h pila_tareas.h eval_iterativo.h numprint.h petscii_display.h input.h
+eval.o: eval.c eval.h load.h gc.h heap_ops.h attic.h lexer.h parser.h printer.h messages.h colors.h errores.h pila_tareas.h eval_iterativo.h numprint.h petscii_display.h input.h entrada_multilinea.h
 	$(CC) $(CFLAGS) eval.c
 
 eval_iterativo.o: eval_iterativo.c eval_iterativo.h eval.h load.h heap_ops.h pila_tareas.h messages.h colors.h petscii_display.h errores.h

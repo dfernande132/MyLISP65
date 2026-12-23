@@ -55,3 +55,33 @@ size_t leer_linea(char *destino, size_t max) {
     con_putchar('\n'); /* GETIN no hace su propio salto de linea al pulsar RETURN */
     return n;
 }
+
+/* -------------------------------------------------------------------------
+ * petscii_input_to_ascii()
+ * ---------------------------------------------------------------------
+ * Frontera de ENTRADA. Tabla derivada MIDIENDO bytes reales del teclado
+ * (decisiones.md 3.5 de Math65), no de como "deberia" ser PETSCII:
+ *   - Tecla SIN Shift  -> byte 65-90    -> +32  (el usuario quiso minuscula)
+ *   - Tecla CON Shift  -> byte 193-218  -> -128 (el usuario quiso mayuscula)
+ *   - Todo lo demas (digitos, parentesis, comillas, operadores) ya
+ *     coincide con ASCII y se deja intacto.
+ * Verificado en la Etapa 0 con parentesis, comilla simple y comillas
+ * dobles, que es lo que LISP usa en cada linea.
+ * ------------------------------------------------------------------- */
+static void petscii_input_to_ascii(char *buf, size_t len) {
+    size_t i;
+    for (i = 0; i < len; i++) {
+        unsigned char c = (unsigned char)buf[i];
+        if (c >= 65 && c <= 90) {
+            buf[i] = (char)(c + 32);
+        } else if (c >= 193 && c <= 218) {
+            buf[i] = (char)(c - 128);
+        }
+    }
+}
+
+int leer_teclado(char *destino, int max) {
+    size_t n = leer_linea(destino, (size_t)max);
+    petscii_input_to_ascii(destino, n);
+    return 1;   /* el teclado nunca da EOF: siempre hay una linea mas */
+}

@@ -20,6 +20,7 @@
 #endif
 #include "eval_iterativo.h"
 #include "pila_tareas.h"
+#include "entrada_multilinea.h"
 
 int EvalError = 0;
 CellIdx GlobalEnv;
@@ -41,6 +42,8 @@ unsigned int SYM_VOID;   /* no static: repl.c/load.c necesitan comprobarlo */
 static unsigned int SYM_DIV, SYM_MOD;
 /* Grupo E: strings/simbolos */
 static unsigned int SYM_SYMNAME, SYM_STRLT, SYM_STRCAT;
+/* 1.5 */
+static unsigned int SYM_RANDOM, SYM_SEED, SYM_READ, SYM_READLINE;
 /* NOTA: SYM_IF/COND/DEFINE/LAMBDA/LOAD/AND/OR/PROGN/LET/DEFUN/STATUS/
    CLEAN/NEW/SYMBOLS ya NO se declaran aqui -- solo los usaba la
    maquinaria recursiva de formas especiales, ahora borrada porque
@@ -146,6 +149,12 @@ void eval_init(void) {
     SYM_SYMNAME = InternSym("SYMNAME");
     SYM_STRLT   = InternSym("STR<");
     SYM_STRCAT  = InternSym("STRCAT");
+
+    /* 1.5 */
+    SYM_RANDOM   = InternSym("RANDOM");
+    SYM_SEED     = InternSym("SEED");
+    SYM_READ     = InternSym("READ");
+    SYM_READLINE = InternSym("READ-LINE");
 
     T_CELL = MakeSym(SYM_T);
 
@@ -427,6 +436,84 @@ CellIdx EvalSymbols(void) {
     return MakeSym(SYM_VOID);
 }
 
+/* --- v1.5: numeros aleatorios ---
+   xorshift32 (Marsaglia). Mismo algoritmo y misma semilla inicial que WIN y
+   Next, para que una secuencia con semilla fija sea reproducible entre
+   ports. Solo se usan ^, <<, >> y % sobre unsigned long; ninguna
+   comparacion de orden de 32 bits. Vector comun: (SEED 1) y tres
+   (RANDOM 100) -> 69, 89, 61. */
+#define SEMILLA_INICIAL 2463534242UL
+static unsigned long rng_estado = SEMILLA_INICIAL;   /* nunca 0 */
+
+static unsigned long RngSiguiente(void) {
+    unsigned long x = rng_estado;
+    x ^= x << 13;
+    x ^= x >> 17;
+    x ^= x << 5;
+    rng_estado = x;
+    return x;
+}
+
+/* --- v1.5: (READ) y (READ-LINE) leen SIEMPRE del teclado --- */
+
+static void read_anunciar(int continuando) {
+    INK(COLOR_PROMPT);
+    fputs_ascii(continuando ? MSG_PROMPT_CONTINUA : MSG_PROMPT_READ);
+    INK(COLOR_ENTRADA);
+}
+
+static void read_largo(void) {
+    mostrar_error(MSG_EXPRESION_LARGA);
+}
+
+/* (READ-LINE): texto libre -> lista de palabras, sin pasar por el lexer.
+   Separadores: espacio y , . ; : ! ? " ( ). Palabra de 1-9 cifras con '-'
+   opcional -> entero; otra cosa -> simbolo en mayusculas (a-z) truncado a
+   SYMLEN. Se recorre de DERECHA A IZQUIERDA consando por delante: sin
+   arrays auxiliares (WIN gasta ~1 KB de pila en ellos; aqui no hay). */
+static int es_sep_rl(char c) {
+    return c == ' ' || c == ',' || c == '.' || c == ';' || c == ':' ||
+           c == '!' || c == '?' || c == '"' || c == '(' || c == ')';
+}
+
+static CellIdx LineaALista(const char *linea) {
+    int i = (int)strlen(linea), fin, ini, len, j, d0, esnum;
+    long v;
+    char pal[SYMLEN + 1];
+    char c;
+    CellIdx lista = NIL_CELL, elem;
+
+    while (i > 0) {
+        while (i > 0 && es_sep_rl(linea[i - 1])) i--;
+        if (i == 0) break;
+        fin = i;
+        while (i > 0 && !es_sep_rl(linea[i - 1])) i--;
+        ini = i;
+        len = fin - ini;
+        d0 = (linea[ini] == '-') ? 1 : 0;
+        esnum = (len - d0 >= 1 && len - d0 <= 9);
+        for (j = ini + d0; esnum && j < fin; j++)
+            if (linea[j] < '0' || linea[j] > '9') esnum = 0;
+        if (esnum) {
+            v = 0;
+            for (j = ini + d0; j < fin; j++) v = v * 10 + (linea[j] - '0');
+            if (d0) v = -v;
+            elem = MakeInt(v);
+        } else {
+            if (len > SYMLEN) len = SYMLEN;
+            for (j = 0; j < len; j++) {
+                c = linea[ini + j];
+                pal[j] = (c >= 'a' && c <= 'z') ? (char)(c - 32) : c;
+            }
+            pal[len] = '\0';
+            elem = MakeSym(InternSym(pal));
+        }
+        lista = Cons(elem, lista);
+        if (HeapError) break;
+    }
+    return lista;
+}
+
 int EsBuiltin(unsigned int sym) {
     return sym == SYM_PLUS || sym == SYM_MINUS || sym == SYM_TIMES ||
            sym == SYM_DIVIDE || sym == SYM_EQUALS || sym == SYM_LT ||
@@ -438,7 +525,9 @@ int EsBuiltin(unsigned int sym) {
            sym == SYM_NUMBERP || sym == SYM_SYMBOLP || sym == SYM_LISTP ||
            sym == SYM_PRINT || sym == SYM_DISPLAY || sym == SYM_NEWLINE ||
            sym == SYM_DIV || sym == SYM_MOD ||
-           sym == SYM_SYMNAME || sym == SYM_STRLT || sym == SYM_STRCAT;
+           sym == SYM_SYMNAME || sym == SYM_STRLT || sym == SYM_STRCAT ||
+           sym == SYM_RANDOM || sym == SYM_SEED || sym == SYM_READ ||
+           sym == SYM_READLINE;
 }
 
 #define OP_SUMA  0
@@ -679,6 +768,8 @@ CellIdx AplicarBuiltin(unsigned int sym, CellIdx args) {
     /* --- Grupo A: primitivas de listas --- */
 
     if (sym == SYM_CAR || sym == SYM_CDR) {
+        /* 1.5: (CAR NIL) y (CDR NIL) -> NIL. (CAR 5) sigue siendo error. */
+        if (GetTag(GetCar(args)) == TNIL) return NIL_CELL;
         if (GetTag(GetCar(args)) != TPAIR) {
             EvalError = 1;
             mostrar_error(MSG_REQUIERE_LISTA);
@@ -848,6 +939,73 @@ CellIdx AplicarBuiltin(unsigned int sym, CellIdx args) {
             resultado[MAXSTRLEN] = '\0';
         }
         return MakeString(resultado);
+    }
+
+    /* --- v1.5: RANDOM, SEED, READ, READ-LINE --- */
+
+    /* (RANDOM n): entero en [0, n-1], n entero 1..2147483647. n > 0 se
+       comprueba como n != 0 y bit de signo a 0, sin comparar longs. */
+    if (sym == SYM_RANDOM) {
+        CellIdx a = GetCar(args);
+        unsigned long n = 0;
+        if (GetTag(a) == TINT) n = (unsigned long)GetIntValue(a);
+        if (n == 0 || (n & 0x80000000UL) != 0) {
+            EvalError = 1;
+            mostrar_error(MSG_RANDOM_RANGO);
+            return NIL_CELL;
+        }
+        return MakeInt((long)(RngSiguiente() % n));
+    }
+
+    /* (SEED n): fija la semilla; 0 se sustituye por 1 (xorshift se
+       quedaria atascado en 0). */
+    if (sym == SYM_SEED) {
+        CellIdx a = GetCar(args);
+        unsigned long s;
+        if (GetTag(a) != TINT) {
+            EvalError = 1;
+            mostrar_error(MSG_ESPERABA_ENTERO);
+            return NIL_CELL;
+        }
+        s = (unsigned long)GetIntValue(a);
+        rng_estado = (s != 0) ? s : 1;
+        return MakeSym(SYM_VOID);
+    }
+
+    /* (READ): una S-expresion del teclado (prompt "? ", multilinea), sin
+       evaluar. SIEMPRE del teclado, tambien dentro de LOAD. Reutiliza el
+       lexer y su buffer: es seguro porque la expresion en curso ya esta
+       construida en el heap. Las lineas de solo comentario se saltan. */
+    if (sym == SYM_READ) {
+        CellIdx dato;
+        for (;;) {
+            if (LeerExpresionCompleta(leer_teclado, NULL, read_anunciar,
+                                      read_largo) != 1) {
+                EvalError = 1;
+                mostrar_error(MSG_FIN_ENTRADA);
+                return NIL_CELL;
+            }
+            ErrorFlag = 0;
+            NextToken();
+            if (LastType != TOK_EOF) break;
+        }
+        dato = ParseExpr();
+        if (HeapError) return NIL_CELL;      /* lo trata quien llamo a Eval */
+        if (ErrorFlag) { EvalError = 1; return NIL_CELL; }
+        if (LastType != TOK_EOF) {
+            EvalError = 1;
+            mostrar_error_dato(MSG_ERROR_LEXICO, LastText);
+            return NIL_CELL;
+        }
+        return dato;
+    }
+
+    /* (READ-LINE): una linea de texto libre del teclado (prompt "? ") como
+       lista de palabras; vacia -> NIL. Usa el buffer Line del lexer. */
+    if (sym == SYM_READLINE) {
+        read_anunciar(0);
+        leer_teclado(Line, MAXLEN);
+        return LineaALista(Line);
     }
 
     /* --- comparadores: binarios, no variadicos --- */

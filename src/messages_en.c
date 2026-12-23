@@ -21,6 +21,7 @@ const char *MSG_ESCRIBE_BYE   = "  Type BYE to exit.";
 
 const char *MSG_PROMPT_REPL     = "> ";
 const char *MSG_PROMPT_CONTINUA = ".. ";
+const char *MSG_PROMPT_READ     = "? ";
 const char *MSG_HASTA_PRONTO    = "Goodbye.";
 
 const char *MSG_ERROR_LEXICO         = "LEX ERR: ";
@@ -60,6 +61,8 @@ const char *MSG_NO_DISPONIBLE            = "not available yet (stage 5)";
 
 /* --- REPL (Etapa 4) --- */
 const char *MSG_EXPRESION_LARGA = "ERR: expression too long";
+const char *MSG_RANDOM_RANGO = "ERR: RANDOM needs an integer > 0";
+const char *MSG_FIN_ENTRADA = "ERR: end of input";
 
 /* --- LOAD (Etapa 6) --- */
 const char *MSG_CARGANDO            = "Loading ";

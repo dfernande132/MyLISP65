@@ -44,6 +44,7 @@ extern const char *MSG_ESCRIBE_BYE;    /* como salir */
 /* --- REPL (Etapa 0) --- */
 extern const char *MSG_PROMPT_REPL;     /* "> "  */
 extern const char *MSG_PROMPT_CONTINUA; /* ".. " -- entrada multilinea, Etapa 4 */
+extern const char *MSG_PROMPT_READ;     /* "? "  -- (READ) y (READ-LINE), 1.5 */
 extern const char *MSG_HASTA_PRONTO;
 
 /* --- errores de lexer/parser (Etapa 2) ---
@@ -111,6 +112,8 @@ extern const char *MSG_NO_DISPONIBLE;
 
 /* --- REPL (Etapa 4) --- */
 extern const char *MSG_EXPRESION_LARGA;
+extern const char *MSG_RANDOM_RANGO;
+extern const char *MSG_FIN_ENTRADA;
 
 /* --- LOAD (Etapa 6) ---
  * Los tres primeros son los de load.c de MyLISP_Next, con los mismos

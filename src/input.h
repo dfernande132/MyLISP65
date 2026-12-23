@@ -27,4 +27,7 @@
  * ------------------------------------------------------------------- */
 size_t leer_linea(char *destino, size_t max);
 
+/* Linea de teclado ya convertida a ASCII. Nunca da EOF: devuelve 1. */
+int leer_teclado(char *destino, int max);
+
 #endif
