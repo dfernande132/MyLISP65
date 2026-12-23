@@ -1083,29 +1083,25 @@ static char *long_a_texto(long v, char *out) {
 }
 
 static int NodeToStr(CellIdx idx, char *out) {
-    switch (GetTag(idx)) {
-        case TSTRING:
-            StrtabGet(GetStrIdx(idx), out);
-            return 1;
-        case TSYM:
-            SymtabGet(GetSymIdx(idx), out);
-            return 1;
-        case TNIL:
-            strcpy(out, "NIL");
-            return 1;
-        case TINT:
-            long_a_texto(GetIntValue(idx), out);
-            return 1;
-        case TRAT: {
-            CellIdx inner = GetCar(idx);
-            char *p = long_a_texto(GetIntValue(GetCar(inner)), out);
-            *p++ = '/';
-            long_a_texto(GetIntValue(GetCdr(inner)), p);
-            return 1;
-        }
-        default:
-            return 0;
+    unsigned char t = GetTag(idx);
+
+    if (t == TSTRING) {
+        StrtabGet(GetStrIdx(idx), out);
+    } else if (t == TSYM) {
+        SymtabGet(GetSymIdx(idx), out);
+    } else if (t == TNIL) {
+        strcpy(out, "NIL");
+    } else if (t == TINT) {
+        long_a_texto(GetIntValue(idx), out);
+    } else if (t == TRAT) {
+        CellIdx inner = GetCar(idx);
+        char *p = long_a_texto(GetIntValue(GetCar(inner)), out);
+        *p++ = '/';
+        long_a_texto(GetIntValue(GetCdr(inner)), p);
+    } else {
+        return 0;
     }
+    return 1;
 }
 
 /* ITERATIVA -- en MyLISP_Next era recursiva, un nivel de C POR CADA
