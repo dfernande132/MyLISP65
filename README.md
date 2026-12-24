@@ -163,7 +163,9 @@ parts that turned out to contradict the older documentation.
 
 - Fixed: `SAVE` inside a loaded file stopped the `LOAD` without any message and left the screen
   unreadable. This affected 1.5 and 1.5.1.
-- The interpreter is 2,262 bytes smaller (35,135 against 37,397), leaving more room in the program
+- Fixed: a `;` comment on any line but the last of a multi-line expression swallowed the rest of the
+  expression.
+- The interpreter is 2,205 bytes smaller (35,192 against 37,397), leaving more room in the program
   window. The language and the saved-image format are unchanged.
 
 **v1.5.1** — bug fixes. Upgrade recommended: 1.1 and 1.5 could silently corrupt strings.
