@@ -80,11 +80,15 @@ void EvalIterativoReset(void) {
    locales normales, no reentrante. Acotada por el numero de
    argumentos de UNA llamada (siempre pequeno), no por la profundidad
    general del programa. */
+/* En el sitio, reutilizando las celdas: la lista de argumentos evaluados
+   acaba de construirse y solo la referencia la pila de tareas. */
 static CellIdx InvertirLista(CellIdx lista) {
-    CellIdx resultado = NIL_CELL;
+    CellIdx resultado = NIL_CELL, resto;
     while (GetTag(lista) == TPAIR) {
-        resultado = Cons(GetCar(lista), resultado);
-        lista = GetCdr(lista);
+        resto = GetCdr(lista);
+        SetCdr(lista, resultado);
+        resultado = lista;
+        lista = resto;
     }
     return resultado;
 }
