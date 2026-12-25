@@ -36,6 +36,12 @@ extern long GCUltimaRecuperadas;
 
 void CollectGarbage(CellIdx raizExtra1, CellIdx raizExtra2);
 
+/* Punto seguro del evaluador, entre dos pasos: recoge si queda poco. Ahi
+   todo lo vivo cuelga de GlobalEnv, T, la pila de tareas y 'vivo' (el
+   valor en curso). 'necesarias' son las celdas que el paso siguiente va a
+   pedir de golpe (0 si son pocas). */
+void GCPuntoSeguro(CellIdx vivo, unsigned int necesarias);
+
 /* 1 si conviene disparar el GC ahora: LiveUsagePercent >= umbral, O
    nstrs >= umbral% de MAXSTR (la doble condicion evita que programas
    pesados en strings agoten strtab sin que el heap principal lo note).

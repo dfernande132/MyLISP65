@@ -275,6 +275,9 @@ void HeapClearMarks(CellIdx tope);
  * consulta era inaceptable: DeberiaDispararseGC() se llama a menudo. */
 long HeapFreeCount(void);
 
+/* Celdas disponibles: las nunca entregadas mas las recicladas. */
+unsigned int HeapDisponibles(void);
+
 /* Porcentaje de celdas VIVAS (entregadas menos las que estan en la
  * lista de libres). En MyLISP_Next vivia en gc.c, pero es aritmetica
  * pura sobre dos contadores del heap -- ni marca ni barre. Se mueve

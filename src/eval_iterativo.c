@@ -8,6 +8,7 @@
 #include "colors.h"
 #ifndef SIN_LOAD
 #include "load.h"
+#include "gc.h"
 
 #endif
 
@@ -88,6 +89,18 @@ static CellIdx InvertirLista(CellIdx lista) {
     return resultado;
 }
 
+/* Celdas que un builtin pide sin pasar por un punto seguro, cuando pueden
+   ser muchas: APPEND copia su primera lista; READ y READ-LINE construyen
+   hasta una linea entera. */
+static unsigned int CeldasDeGolpe(unsigned int sym, CellIdx args) {
+    unsigned int n = 0;
+    CellIdx a;
+    if (sym == SYM_READ || sym == SYM_READLINE) return 512;
+    if (sym != SYM_APPEND) return 0;
+    for (a = GetCar(args); GetTag(a) == TPAIR; a = GetCdr(a)) n++;
+    return n;
+}
+
 /* Forma de COND y LET: devuelven 0 si es valida, o el mensaje. */
 static const char *ValidarCond(CellIdx clausulas) {
     unsigned char t;
@@ -159,6 +172,10 @@ CellIdx EvalIterativo(CellIdx exprInicial, CellIdx envInicial) {
             resultadoFinal = NIL_CELL;
             break;
         }
+
+        /* Punto seguro: todo lo vivo cuelga de GlobalEnv, T, la pila de
+           tareas y el valor en curso. */
+        GCPuntoSeguro(valorEntregado, 0);
 
         PilaTareasLeerCima(&kind, &c1, &c2, &c3);
 
@@ -488,7 +505,10 @@ CellIdx EvalIterativo(CellIdx exprInicial, CellIdx envInicial) {
             } else if (kind == TAREA_APLICAR_BUILTIN) {
                 CellIdx primero = c1;
                 CellIdx argsEvaluados = valorEntregado;
-                CellIdx resultado = AplicarBuiltin(GetSymIdx(primero), argsEvaluados);
+                CellIdx resultado;
+                unsigned int necesarias = CeldasDeGolpe(GetSymIdx(primero), argsEvaluados);
+                if (necesarias) GCPuntoSeguro(argsEvaluados, necesarias);
+                resultado = AplicarBuiltin(GetSymIdx(primero), argsEvaluados);
                 PilaTareasDesapilar();
                 valorEntregado = resultado;
                 /* modo se queda en ENTREGAR */

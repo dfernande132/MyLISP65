@@ -440,6 +440,12 @@ void HeapSweep(void) {
     }
 }
 
+unsigned int HeapDisponibles(void) {
+    unsigned int n = (unsigned int)MAXCELL - nextfree;
+    n += (unsigned int)celdasLibres;
+    return n;
+}
+
 long HeapFreeCount(void) {
     return celdasLibres;
 }

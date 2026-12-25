@@ -1,6 +1,7 @@
 #include "gc.h"
 #include "attic.h"
 #include "pila_tareas.h"
+#include "eval.h"
 
 /* =========================================================================
  * Ver gc.h. Puerto de src/gc.c de MyLISP_Next.
@@ -190,6 +191,29 @@ static void CompactarStrtab(void) {
 unsigned int GCVeces = 0;
 long GCUltimaRecuperadas = 0;
 
+/* ---- GC durante la evaluacion (como MyLISP128) ----
+ * La reserva cubre lo que un paso del evaluador puede pedir. Si tras
+ * recoger queda menos, el umbral baja a la mitad de lo libre, para no
+ * recoger en cada paso cuando casi todo esta vivo. */
+#define GC_RESERVA_CELDAS  512U
+#define GC_RESERVA_CADENAS 8U
+#define GC_UMBRAL_MINIMO   16U
+
+static CellIdx gc_vivo = 0;          /* 0 = NIL */
+static unsigned int umbral_celdas = GC_RESERVA_CELDAS;
+static unsigned int umbral_cadenas = GC_RESERVA_CADENAS;
+
+static void fijar_umbrales(void) {
+    unsigned int libre = HeapDisponibles() >> 1;
+    unsigned int cad = (unsigned int)(MAXSTR - nstrs) >> 1;
+    if (libre > GC_RESERVA_CELDAS) libre = GC_RESERVA_CELDAS;
+    if (libre < GC_UMBRAL_MINIMO) libre = GC_UMBRAL_MINIMO;
+    if (cad > GC_RESERVA_CADENAS) cad = GC_RESERVA_CADENAS;
+    if (cad < 1) cad = 1;
+    umbral_celdas = libre;
+    umbral_cadenas = cad;
+}
+
 void CollectGarbage(CellIdx raizExtra1, CellIdx raizExtra2) {
     CellIdx tope = HeapNextFree();
     long vivasAntes;
@@ -210,6 +234,7 @@ void CollectGarbage(CellIdx raizExtra1, CellIdx raizExtra2) {
     MarkCell(NIL_CELL);
     MarkCell(raizExtra1);
     MarkCell(raizExtra2);
+    MarkCell(gc_vivo);
 
     /* ---------------------------------------------------------------
      * CUARTA RAIZ: LA PILA DE TAREAS (Etapa 8, decisiones 8.2)
@@ -273,6 +298,24 @@ void CollectGarbage(CellIdx raizExtra1, CellIdx raizExtra2) {
     }
     GCUltimaRecuperadas = vivasAntes - vivasDespues;
     GCVeces++;
+    fijar_umbrales();
+}
+
+void GCPuntoSeguro(CellIdx vivo, unsigned int necesarias) {
+#ifndef GC_ESTRES
+    unsigned int libres = HeapDisponibles();
+    unsigned int cadenas = (unsigned int)(MAXSTR - nstrs);
+    if (libres >= umbral_celdas && libres >= necesarias &&
+        cadenas >= umbral_cadenas) return;
+#else
+    /* Solo para probar en PC: recoger cada GC_ESTRES pasos. */
+    static unsigned long pasos;
+    (void)necesarias;
+    if (++pasos % GC_ESTRES) return;
+#endif
+    gc_vivo = vivo;
+    CollectGarbage(T_CELL, GlobalEnv);
+    gc_vivo = 0;
 }
 
 int DeberiaDispararseGC(int umbralPorcentaje) {

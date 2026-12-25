@@ -223,11 +223,11 @@ pila_tareas.o: pila_tareas.c pila_tareas.h heap_ops.h attic.h
 eval.o: eval.c eval.h load.h gc.h heap_ops.h attic.h lexer.h parser.h printer.h messages.h colors.h errores.h pila_tareas.h eval_iterativo.h numprint.h petscii_display.h input.h entrada_multilinea.h io.h
 	$(CC) $(CFLAGS) eval.c
 
-eval_iterativo.o: eval_iterativo.c eval_iterativo.h eval.h load.h heap_ops.h pila_tareas.h messages.h colors.h petscii_display.h errores.h
+eval_iterativo.o: eval_iterativo.c eval_iterativo.h eval.h load.h heap_ops.h pila_tareas.h messages.h colors.h petscii_display.h errores.h gc.h
 	$(CC) $(CFLAGS) eval_iterativo.c
 
 # --- Etapa 5: recolector de basura ---
-gc.o: gc.c gc.h heap_ops.h attic.h
+gc.o: gc.c gc.h heap_ops.h attic.h eval.h
 	$(CC) $(CFLAGS) gc.c
 
 gc_test.o: gc_test.c gc.h heap_ops.h lexer.h parser.h printer.h eval.h pila_tareas.h numprint.h petscii_display.h errores.h input.h colors.h
