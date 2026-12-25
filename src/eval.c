@@ -23,6 +23,18 @@
 #include "entrada_multilinea.h"
 #include "io.h"
 
+/* Tabla de globales: symidx -> enlace (simbolo . valor) del marco global,
+ * 0 = aun sin buscar. Evita recorrer la lista de definiciones en cada
+ * referencia. Vale porque DefineGlobal cambia el valor en el sitio y nunca
+ * quita enlaces, y el GC no mueve celdas; se vacia en NEW y RESTORE. No es
+ * raiz del GC ni va en la imagen de SAVE. La seccion la coloca el .scm. */
+static __attribute__((section("tabglobal"))) CellIdx gtab[MAXSYM];
+
+static void gtab_borrar(void) {
+    unsigned int i;
+    for (i = 0; i < MAXSYM; i++) gtab[i] = 0;
+}
+
 int EvalError = 0;
 CellIdx GlobalEnv;
 CellIdx T_CELL;
@@ -113,6 +125,7 @@ void eval_init(void) {
     /* GlobalEnv se crea UNA VEZ; a partir de aqui solo se muta en el
        sitio (DefineGlobal), nunca se reasigna -- igual que en Pascal */
     GlobalEnv = Cons(NIL_CELL, NIL_CELL);
+    gtab_borrar();
 }
 
 int IsTruthy(CellIdx v) {
@@ -128,11 +141,13 @@ CellIdx EnvLookup(CellIdx env, unsigned int symidx) {
     static char nombre[SYMLEN + 1];
 
     while (GetTag(env) == TPAIR) {
+        if (env == GlobalEnv && gtab[symidx]) return GetCdr(gtab[symidx]);
         frame = GetCar(env);
         while (GetTag(frame) == TPAIR) {
             binding = GetCar(frame);
             symcell = GetCar(binding);
             if (GetTag(symcell) == TSYM && GetSymIdx(symcell) == symidx) {
+                if (env == GlobalEnv) gtab[symidx] = binding;
                 return GetCdr(binding);
             }
             frame = GetCdr(frame);
@@ -363,6 +378,7 @@ void EvalReiniciar(void) {
 int EvalEnlazar(void) {
     PilaTareasInit();
     EvalIterativoReset();
+    gtab_borrar();
     return InternSym("T") == SYM_T && InternSym("STRCAT") == SYM_STRCAT &&
            InternSym("READ-LINE") == SYM_READLINE &&
            InternSym("RESTORE") == SYM_RESTORE;

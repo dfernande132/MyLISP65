@@ -37,8 +37,10 @@
 
 (define memories
   '((memory program
-            (address (#x2001 . #xbfff)) (type any)
+            (address (#x2001 . #xbbff)) (type any)
             (section (programStart #x2001) (startup #x200e)))
+    ;; Tabla de globales (eval.c): 512 x 2 bytes.
+    (memory tablaGlobales (address (#xbc00 . #xbfff)) (section tabglobal))
     (memory zeroPage (address (#x2 . #x7f)) (type ram) (qualifier zpage)
 	    (section (registers #x2)))
     (memory stackPage (address (#x100 . #x1ff)) (type ram))
