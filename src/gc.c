@@ -145,6 +145,8 @@ static void CompactarStrtab(void) {
     /* Se mueve en orden de INDICE, no de celda (F7): tras reciclar celdas
      * los dos ordenes no coinciden y un movimiento en orden de celda pisaba
      * cadenas aun sin mover. Asi cada destino es <= su origen. */
+    if (nstrs == 0) return;      /* sin cadenas: no recorrer el monton */
+
     for (i = 0; i < MAXSTR; i++) STRMAP_PTR[i] = 0xFF;   /* 0xFF = muerta */
 
     /* 1: apuntar los indices vivos */
