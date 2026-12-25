@@ -15,6 +15,8 @@ static char entrada_generica[MAXLEN + 1];
 
 static unsigned char en_cadena;
 
+int parentesis_abiertos;
+
 /* Corta la linea en el ';' de comentario antes de unirla a las anteriores:
  * si no, el lexer descartaba tambien las lineas siguientes de la expresion.
  * en_cadena pasa de linea en linea para no cortar dentro de una cadena. */
@@ -28,10 +30,8 @@ static void cortar_comentario(char *s) {
 int LeerExpresionCompleta(LectorLinea leer, ComandoDeLinea comando,
                            AnuncioLectura anunciar,
                            ReportarErrorLongitud reportar_error) {
-    static int abierto;
-
     buffer_generico[0] = '\0';
-    abierto = 0;
+    parentesis_abiertos = 0;
 
     for (;;) {
         if (anunciar) anunciar(buffer_generico[0] != '\0');
@@ -63,17 +63,17 @@ int LeerExpresionCompleta(LectorLinea leer, ComandoDeLinea comando,
             if ((int)strlen(buffer_generico) + 1 + (int)strlen(entrada_generica) > MAXLEN) {
                 if (reportar_error) reportar_error();
                 buffer_generico[0] = '\0';
-                abierto = 0;
+                parentesis_abiertos = 0;
                 continue;
             }
             strcat(buffer_generico, " ");
             strcat(buffer_generico, entrada_generica);
         }
 
-        abierto += ContarParentesis(entrada_generica);
+        parentesis_abiertos += ContarParentesis(entrada_generica);
 
-        if (abierto <= 0) {
-            abierto = 0;
+        if (parentesis_abiertos <= 0) {
+            parentesis_abiertos = 0;
             if (buffer_generico[0] != '\0') {
                 SetLine(buffer_generico);
                 buffer_generico[0] = '\0';

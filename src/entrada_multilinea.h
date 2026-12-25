@@ -60,4 +60,8 @@ int LeerExpresionCompleta(LectorLinea leer, ComandoDeLinea comando,
                            AnuncioLectura anunciar,
                            ReportarErrorLongitud reportar_error);
 
+/* Parentesis sin cerrar de la ultima lectura. Distinto de 0 tras devolver 0
+   (fin de fichero) es una expresion a medias: LOAD la avisa. */
+extern int parentesis_abiertos;
+
 #endif

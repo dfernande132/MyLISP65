@@ -171,6 +171,10 @@ void DoLoad(const char *nombre) {
         if (HeapError) break;
     }
 
+    /* Fin de fichero con una expresion a medias: no se evalua, pero se dice.
+       Con la memoria agotada la carga se corto antes: no aplica. */
+    if (!HeapError && parentesis_abiertos) mostrar_error(MSG_EXPRESION_INCOMPLETA);
+
     fichero_cerrar();
     cargando = 0;
 

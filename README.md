@@ -159,6 +159,11 @@ parts that turned out to contradict the older documentation.
 
 ## Changelog
 
+**v1.5.3**
+
+- `LOAD` now prints `Expected )` when a file ends inside an unclosed expression (a missing
+  parenthesis or quote). Before, the rest of the file was skipped without any notice.
+
 **v1.5.2** — bug fix and a smaller interpreter. Upgrade recommended if you use `SAVE` or `DIR`.
 
 - Fixed: `SAVE` inside a loaded file stopped the `LOAD` without any message and left the screen
