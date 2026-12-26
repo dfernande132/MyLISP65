@@ -53,11 +53,27 @@ only parsed once the parentheses balance.
 
 ---
 
+## MyEDIT, the editor
+
+The disk also carries **MyEDIT 1.0**, a text editor for LISP programs. It is a separate program:
+it takes no memory from the interpreter. It checks a program with the interpreter's own reading
+code, and `←` `R` saves and runs MyLISP65.
+
+```
+RUN"MYEDIT"
+```
+
+`MYEDIT-ES` is the same editor with Spanish messages. To come back from MyLISP65, type `BYE` and
+then `RUN"MYEDIT"`. Keys and commands are in the [MyEDIT manual](MyEDIT/docs/MANUAL.md).
+
+---
+
 ## What's in this repository
 
 ```
-dist/           MYLISP65.PRG, MYLISP65.D81 (interpreter, data files and every example),
-                BANNER.INI and HELP.INI
+dist/           MYLISP65.PRG, MYLISP65.D81 (interpreter, data files, every example and the
+                editor: MYEDIT, MYEDIT-ES and DEMO.LSP), BANNER.INI and HELP.INI
+MyEDIT/         the editor: programs (dist/), sources, manuals and DEMO.LSP
 src/            C sources, Makefile and linker script
 tests/          test programs and test harnesses
 tools/          D81 image helper
