@@ -53,6 +53,7 @@ extern const char MSG_HASTA_PRONTO[];
  * guard de profundidad, una pieza NUEVA que exige la pila hardware de
  * 256 bytes del 6502 (ver parser.h). */
 extern const char MSG_ERROR_LEXICO[];
+extern const char MSG_LEX_DESBORDAMIENTO[]; /* entero fuera de rango */
 extern const char MSG_EXPRESION_INCOMPLETA[];
 extern const char MSG_DEMASIADO_ANIDADO[];
 /* Etapa 8: guard de REENTRADA del evaluador. Mensaje propio y no el

@@ -25,6 +25,7 @@ const char MSG_PROMPT_READ[]     = "? ";
 const char MSG_HASTA_PRONTO[]    = "Goodbye.";
 
 const char MSG_ERROR_LEXICO[]         = "LEX ERR: ";
+const char MSG_LEX_DESBORDAMIENTO[]    = "overflow";
 const char MSG_EXPRESION_INCOMPLETA[] = "Expected )";
 const char MSG_DEMASIADO_ANIDADO[]    = "Expression too deeply nested";
 const char MSG_EVAL_DEMASIADO_ANIDADO[] = "ERR: EVAL nested too deeply";

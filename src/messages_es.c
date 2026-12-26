@@ -25,6 +25,7 @@ const char MSG_PROMPT_READ[]     = "? ";
 const char MSG_HASTA_PRONTO[]    = "Hasta pronto.";
 
 const char MSG_ERROR_LEXICO[]         = "ERROR LEXICO: ";
+const char MSG_LEX_DESBORDAMIENTO[]    = "DESBORDAMIENTO";
 const char MSG_EXPRESION_INCOMPLETA[] = "Falta )";
 const char MSG_DEMASIADO_ANIDADO[]    = "Expresion demasiado anidada";
 const char MSG_EVAL_DEMASIADO_ANIDADO[] = "ERR: EVAL demasiado anidado";

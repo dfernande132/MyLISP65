@@ -201,7 +201,7 @@ heap_test.o: heap_test.c heap_ops.h heap_test_ops.h numprint.h petscii_display.h
 	$(CC) $(CFLAGS) $(TESTFLAGS) --output-file=$@ $<
 
 # --- Etapa 2: lexer, parser, printer ---
-lexer.o: lexer.c lexer.h
+lexer.o: lexer.c lexer.h messages.h
 	$(CC) $(CFLAGS) lexer.c
 
 # --no-cross-call: sin ello el optimizador mete la llamada a ParseExpr en un
