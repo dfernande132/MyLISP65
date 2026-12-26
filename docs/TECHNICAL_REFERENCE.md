@@ -381,12 +381,15 @@ falling back to a reduced copy built into the binary. The start-up logo works th
 
 ```lisp
 (LOAD "cas.lsp")   ; name in quotes
-(LOAD 'MYLIB)      ; or as a symbol, without quotes
+(LOAD MYLIB)       ; or as a symbol, without quotes
 ```
 
 **The name is upper-cased** before opening: in PETSCII the capitals match ASCII numerically
 (`$41-$5A`), so an upper-case name is the correct directory name. `(LOAD "cas.lsp")` and
 `(LOAD "CAS.LSP")` open the same file.
+
+**Without an extension `.LSP` is added**, as `SAVE` and `RESTORE` add `.MLS`: `(LOAD "cas")` opens
+`CAS.LSP`. A dot anywhere in the name counts as an extension.
 
 **Device 8**, the floppy drive / mounted `.d81` image. Measured under Xemu, not assumed — it was
 one of four environment unknowns that could not be settled by reading documentation. The other

@@ -1,4 +1,5 @@
 #include <stddef.h>
+#include <string.h>
 #include "consola.h"
 #include "load.h"
 #include "fileio.h"
@@ -25,18 +26,24 @@
  * Decision de Dani (5 sep 2026): pasar SIEMPRE a mayusculas, sin
  * reintentos. Se pierde poder abrir un nombre con minusculas de verdad,
  * que en un directorio D81 no es representable de todos modos; y se gana
- * que (LOAD "cas.lsp") y (LOAD "CAS.LSP") sean la misma cosa. */
+ * que (LOAD "cas.lsp") y (LOAD "CAS.LSP") sean la misma cosa.
+ *
+ * Sin extension se pone .LSP, la misma regla que SAVE y RESTORE con .MLS
+ * (io.c): cualquier punto cuenta como extension. */
 static void a_mayusculas(const char *origen, char *destino, int max) {
     int i = 0;
+    char punto = 0;
     while (origen[i] != '\0' && i < max - 1) {
         char c = origen[i];
         if (c >= 'a' && c <= 'z') {
             c = (char)(c - 32);
         }
+        if (c == '.') punto = 1;
         destino[i] = c;
         i++;
     }
     destino[i] = '\0';
+    if (!punto && i + 4 < max) strcpy(destino + i, ".LSP");
 }
 
 /* Guard de LOAD anidado. CAS.LSP no hace ninguno (comprobado con grep
