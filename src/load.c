@@ -27,23 +27,36 @@
  * reintentos. Se pierde poder abrir un nombre con minusculas de verdad,
  * que en un directorio D81 no es representable de todos modos; y se gana
  * que (LOAD "cas.lsp") y (LOAD "CAS.LSP") sean la misma cosa.
- *
- * Sin extension se pone .LSP, la misma regla que SAVE y RESTORE con .MLS
- * (io.c): cualquier punto cuenta como extension. */
+ */
 static void a_mayusculas(const char *origen, char *destino, int max) {
     int i = 0;
-    char punto = 0;
     while (origen[i] != '\0' && i < max - 1) {
         char c = origen[i];
         if (c >= 'a' && c <= 'z') {
             c = (char)(c - 32);
         }
-        if (c == '.') punto = 1;
         destino[i] = c;
         i++;
     }
     destino[i] = '\0';
-    if (!punto && i + 4 < max) strcpy(destino + i, ".LSP");
+}
+
+/* Sin extension se prueba primero NOMBRE.LSP (como SAVE y RESTORE con .MLS)
+ * y, si no esta, el nombre tal cual; la misma regla que MyLISP128. 'nombre'
+ * queda con el que se ha abierto; si no se abre ninguno, con .LSP, que es el
+ * que se dice que falta. */
+static int abrir_fuente(char *nombre) {
+    unsigned int n = strlen(nombre);
+
+    if (strchr(nombre, '.') == NULL && n > 0 && n + 4 <= 16) {
+        strcpy(nombre + n, ".LSP");
+        if (fichero_abrir(nombre, FICHERO_DISPOSITIVO_D81)) return 1;
+        nombre[n] = '\0';
+        if (fichero_abrir(nombre, FICHERO_DISPOSITIVO_D81)) return 1;
+        nombre[n] = '.';
+        return 0;
+    }
+    return fichero_abrir(nombre, FICHERO_DISPOSITIVO_D81);
 }
 
 /* Guard de LOAD anidado. CAS.LSP no hace ninguno (comprobado con grep
@@ -80,7 +93,7 @@ void DoLoad(const char *nombre) {
 
     a_mayusculas(nombre, nombre_disco, MAXSTRLEN + 1);
 
-    if (!fichero_abrir(nombre_disco, FICHERO_DISPOSITIVO_D81)) {
+    if (!abrir_fuente(nombre_disco)) {
         mostrar_error_dato(MSG_FICHERO_NO_ENCONTRADO, nombre_disco);
         return;
     }

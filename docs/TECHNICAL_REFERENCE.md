@@ -388,8 +388,10 @@ falling back to a reduced copy built into the binary. The start-up logo works th
 (`$41-$5A`), so an upper-case name is the correct directory name. `(LOAD "cas.lsp")` and
 `(LOAD "CAS.LSP")` open the same file.
 
-**Without an extension `.LSP` is added**, as `SAVE` and `RESTORE` add `.MLS`: `(LOAD "cas")` opens
-`CAS.LSP`. A dot anywhere in the name counts as an extension.
+**Without an extension, `NAME.LSP` is tried first and then `NAME` as typed**: `(LOAD "cas")` opens
+`CAS.LSP`, or the file `CAS` if there is no `CAS.LSP`. A name with a dot anywhere, or one for which
+`NAME.LSP` would exceed 16 characters, is opened as typed. `Loading` shows the name that was opened;
+if neither exists, the error names `NAME.LSP`.
 
 **Device 8**, the floppy drive / mounted `.d81` image. Measured under Xemu, not assumed — it was
 one of four environment unknowns that could not be settled by reading documentation. The other
