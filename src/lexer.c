@@ -76,39 +76,71 @@ static int SValIntRange(int start, int end, long *result) {
     return 0;
 }
 
-/* SValReal: convierte [start, end) de Line a float. No detecta overflow
-   (igual que la version Pascal, que confia en el rango de REAL).
-
-   Protegida con MYLISP_SIN_FLOTANTES para medir el coste real de -lm:
-   compilando con -DMYLISP_SIN_FLOTANTES esta funcion (con toda su
-   aritmetica de coma flotante) no llega a existir en el objeto. */
+/* Protegido con MYLISP_SIN_FLOTANTES para medir el coste real de la coma
+ * flotante: con -DMYLISP_SIN_FLOTANTES esto no llega a existir. */
 #ifndef MYLISP_SIN_FLOTANTES
-static void SValRealRange(int start, int end, float *result) {
-    static int i;
-    static int neg;
-    static float intpart, fracpart, fdiv;
+/* Hay exponente en Pos si es E, con signo opcional y al menos una cifra. */
+static int HayExponente(void) {
+    int i = Pos;
 
-    neg = 0;
-    intpart = 0.0f;
-    fracpart = 0.0f;
-    fdiv = 1.0f;
+    if (i > Len || (Line[i - 1] != 'E' && Line[i - 1] != 'e')) return 0;
+    i++;
+    if (i <= Len && (Line[i - 1] == '+' || Line[i - 1] == '-')) i++;
+    return i <= Len && IsDigitC(Line[i - 1]);
+}
+
+/* SValReal: convierte [start, end) de Line a float: [-]cifras[.cifras][Ee[+-]cifras].
+ * Se guardan 9 cifras significativas en un entero y el resto va al exponente.
+ * Devuelve -1 si no cabe en un float. */
+static int SValRealRange(int start, int end, float *result) {
+    static int i, e10, expo;
+    static unsigned char neg, negexp, punto;
+    static unsigned long m;
+    static float r, p;
+    static char c;
+
+    neg = negexp = punto = 0;
+    m = 0;
+    e10 = expo = 0;
     i = start;
     if (i < end && Line[i - 1] == '-') { neg = 1; i++; }
 
-    while (i < end && IsDigitC(Line[i - 1])) {
-        intpart = intpart * 10.0f + (Line[i - 1] - '0');
-        i++;
-    }
-    if (i < end && Line[i - 1] == '.') {
-        i++;
-        while (i < end && IsDigitC(Line[i - 1])) {
-            fracpart = fracpart * 10.0f + (Line[i - 1] - '0');
-            fdiv *= 10.0f;
-            i++;
+    for (; i < end; i++) {
+        c = Line[i - 1];
+        if (c == '.') { punto = 1; continue; }
+        if (!IsDigitC(c)) break;
+        if (m < 100000000UL) {
+            m = m * 10 + (unsigned long)(c - '0');
+            if (punto) e10--;
+        } else if (!punto) {
+            e10++;
         }
     }
-    *result = neg ? -(intpart + fracpart / fdiv) : (intpart + fracpart / fdiv);
+    if (i < end) {                      /* la E */
+        i++;
+        if (Line[i - 1] == '+') i++;
+        else if (Line[i - 1] == '-') { negexp = 1; i++; }
+        for (; i < end; i++) {
+            if (expo < 1000) expo = expo * 10 + (Line[i - 1] - '0');
+        }
+        e10 += negexp ? -expo : expo;
+    }
+
+    r = (float)m;
+    if (m != 0) {
+        for (; e10 > 0; e10--) {
+            if (r > 3.402823e37f) return -1;
+            r *= 10.0f;
+        }
+        while (e10 < 0 && r != 0.0f) {
+            for (p = 1.0f, i = 0; i < 10 && e10 < 0; i++, e10++) p *= 10.0f;
+            r /= p;
+        }
+    }
+    *result = neg ? -r : r;
+    return 0;
 }
+
 #endif 
 
 void NextToken(void) {
@@ -235,6 +267,31 @@ void NextToken(void) {
         fstart = negative ? Pos - 1 : Pos;
         while (Pos <= Len && IsDigitC(CurChar())) Pos++;
 
+#ifndef MYLISP_SIN_FLOTANTES
+        if (Pos <= Len && (CurChar() == '.' || HayExponente())) {
+            if (CurChar() == '.') {
+                if (Pos + 1 > Len || !IsDigitC(Line[Pos])) {
+                    LastType = TOK_ERROR;
+                    strcpy(LastText, "FLT?");
+                    return;
+                }
+                Pos++;
+                while (Pos <= Len && IsDigitC(CurChar())) Pos++;
+            }
+            if (HayExponente()) {
+                Pos += 2;       /* E y el signo o la primera cifra */
+                while (Pos <= Len && IsDigitC(CurChar())) Pos++;
+            }
+            if (SValRealRange(fstart, Pos, &LastFloat) == -1) {
+                LastType = TOK_ERROR;
+                strcpy(LastText, MSG_LEX_DESBORDAMIENTO);
+                return;
+            }
+            LastType = TOK_FLOAT;
+            return;
+        }
+
+#endif
         errcode = SValIntRange(start, Pos, &numpart);
         if (errcode == -1) {
             LastType = TOK_ERROR;
@@ -267,21 +324,10 @@ void NextToken(void) {
             LastRatNum = numpart;
             LastRatDen = denpart;
             return;
-        } else if (Pos <= Len && CurChar() == '.') {
 #ifdef MYLISP_SIN_FLOTANTES
+        } else if (Pos <= Len && CurChar() == '.') {
             LastType = TOK_ERROR;
             strcpy(LastText, "FLT-OFF");
-            return;
-#else
-            if (Pos + 1 > Len || !IsDigitC(Line[Pos])) {
-                LastType = TOK_ERROR;
-                strcpy(LastText, "FLT?");
-                return;
-            }
-            Pos++;
-            while (Pos <= Len && IsDigitC(CurChar())) Pos++;
-            SValRealRange(fstart, Pos, &LastFloat);
-            LastType = TOK_FLOAT;
             return;
 #endif
         } else {

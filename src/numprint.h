@@ -48,6 +48,10 @@ void print_float_approx(float v);
  * para que las tres funciones originales sigan siendo identicas en los
  * dos proyectos (un bug en ellas se arregla con el mismo diff en ambos).
  *
+ * Redondea (mitad hacia arriba). Muy grandes o muy pequenos salen como
+ * mantisa y exponente (1.0000E10), que el lector acepta. MyLISP_Next y los
+ * MyLISP que no se han puesto al dia truncan.
+ *
  * Motivo: printer.c de MyLISP_Next imprime los flotantes con
  * printf("%.4f") -- CUATRO decimales. print_float_approx() hace SEIS
  * fijos. Como la salida de CAS.LSP se va a comparar contra la del Next

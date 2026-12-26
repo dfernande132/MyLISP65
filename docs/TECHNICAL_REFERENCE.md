@@ -137,8 +137,13 @@ normalised: reduced by the GCD, sign in the numerator, and **collapsed to an int
 denominator ends up 1**. That is why there is exactly ONE representation of each value, and why
 `EQUAL` can compare them.
 
-**Float.** Appears only if the literal carries a decimal point. Once one operand is a float, the
-whole operation is.
+**Float.** Appears only if the literal carries a decimal point or an exponent (`1.5`, `1e10`,
+`2.5E-6`). Once one operand is a float, the whole operation is.
+
+Floats are printed with **4 decimals, rounded** (half up). From `1e7` upwards and below `1e-4` they
+are printed as mantissa and exponent (`1.0000E10`, `9.0000E-5`), a form the reader accepts. A
+literal too large for a float gives `LEX ERR: overflow`; one too small reads as `0.0`. An
+overflowing operation gives `INF` or `-INF`. MyLISP_Next truncates instead of rounding.
 
 ```lisp
 (/ 1 3)          ; -> 1/3
