@@ -25,7 +25,8 @@ LOAD"MYLISP65",8
 RUN
 ```
 
-At the `>` prompt, load any example with the interpreter's own `LOAD` — not BASIC's:
+At the `>` prompt, load any example with the interpreter's own `LOAD` — not BASIC's. The `.LSP`
+extension may be left out: `(LOAD "cas")` opens `CAS.LSP`.
 
 ```lisp
 (LOAD "SORT.LSP")
@@ -132,7 +133,7 @@ a section heading; `=` makes it a title. The marker itself is never printed.
 
 ## How it works
 
-The program lives in a 40K window (`$2001-$BFFF`), its C stack in the 4K at `$C000` (with the
+The program lives in a 39K window (`$2001-$BBFF`), a 1K table for global lookups at `$BC00`, its C stack in the 4K at `$C000` (with the
 interface ROM banked out, and banked back in only around disk calls), and everything else in the
 8 MB of **Attic RAM**, reached through Calypsi's 32-bit `__huge` pointers.
 
@@ -143,7 +144,7 @@ interface ROM banked out, and banked back in only around disk calls), and everyt
   stack in Attic RAM, not on the 6502 hardware stack — which is 256 bytes and runs out at 84
   frames. Deep recursion is limited by the heap, not by the CPU.
 - **Mark-sweep garbage collection** with iterative marking, running silently between
-  expressions.
+  expressions and, when cells or strings run short, in the middle of an evaluation.
 - **Exact rational arithmetic.** `(/ 1 3)` is `1/3`, not `0`. Results are always reduced, and
   collapse back to an integer when the denominator is 1. Arithmetic overflow is detected and
   reported rather than wrapping silently.
@@ -175,10 +176,23 @@ parts that turned out to contradict the older documentation.
 
 ## Changelog
 
-**v1.5.3**
+**v1.8** — an editor on the disk, and a faster interpreter.
 
-- `LOAD` now prints `Expected )` when a file ends inside an unclosed expression (a missing
-  parenthesis or quote). Before, the rest of the file was skipped without any notice.
+- **MyEDIT 1.0**, a text editor for LISP programs, is on the disk and its sources are in `MyEDIT/`.
+- The garbage collector now also runs during an evaluation. Long loops and programs that build a
+  lot of temporary data no longer stop with `ERR: heap full`.
+- Faster: global names are found through a table instead of a search, argument lists are no longer
+  copied, and `CLEAN` skips string compaction when there are no strings. Measured on a MEGA65 when
+  the changes were made: a benchmark ran in 19% less time and the CAS regression in 42% less.
+- `(LOAD "cas")` opens `CAS.LSP`, or `CAS` if there is no `CAS.LSP`.
+- `LOAD` prints `Expected )` when a file ends inside an unclosed expression (a missing parenthesis
+  or quote). Before, the rest of the file was skipped without any notice.
+- Floats are printed rounded to 4 decimals (before, they were cut off), and in exponential notation
+  from `1e7` upwards and below `1e-4`. The reader accepts that form: `1.0E10`, `2.5E-6`.
+- Fixed: large floats printed a wrong number; `(* 100000.0 100000.0)` is now `1.0000E10`.
+- A number too large to read gives `LEX ERR: overflow` (the word was in Spanish).
+- The program window is 1 KB smaller, to make room for the table of global names. The language
+  is otherwise unchanged, and so is the saved-image format.
 
 **v1.5.2** — bug fix and a smaller interpreter. Upgrade recommended if you use `SAVE` or `DIR`.
 

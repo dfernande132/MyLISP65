@@ -1,4 +1,4 @@
-# MyLISP65 v1.5 — Technical Reference
+# MyLISP65 v1.8 — Technical Reference
 
 A LISP interpreter for the MEGA65, written in C and compiled with Calypsi (`cc6502`/`ln6502`).
 
@@ -42,7 +42,8 @@ In the first 64K:
 |---|---|
 | `$0100-$01FF` | processor stack (256 B) |
 | `$1600-$1EFF` | zero-initialised variables |
-| `$2001-$BFFF` | program: code, constants, data and the 256 B disk buffer (40K window) |
+| `$2001-$BBFF` | program: code, constants, data and the 256 B disk buffer (39K window) |
+| `$BC00-$BFFF` | table of global names: one binding per symbol, filled on first use |
 | `$C000-$CFFF` | C stack (4,096 B) |
 
 `$C000-$CFFF` is where the MEGA65 maps its interface ROM (`$D030` bit 5). The interpreter banks
@@ -330,9 +331,15 @@ Beside it live the string table (255 entries of 63 characters) and the symbol ta
 
 ### The collector
 
-Mark-sweep with **iterative marking** (its own stack in Attic RAM, not C recursion). It fires
-only between expressions — in the REPL and during a `LOAD` alike — when the heap passes 80%
-occupancy, or when the string table passes 80% of its own.
+Mark-sweep with **iterative marking** (its own stack in Attic RAM, not C recursion). It fires at
+two moments:
+
+- **between expressions**, in the REPL and during a `LOAD` alike, when the heap passes 80%
+  occupancy, or the string table passes 80% of its own;
+- **during an evaluation**, between two steps of the evaluator, when fewer than 512 cells or 8
+  strings are left. If most of the heap is alive, that threshold drops to half of what is free, so
+  that it does not collect at every step. `APPEND`, `READ` and `READ-LINE`, which can ask for many
+  cells at once, collect beforehand if they need to.
 
 **The automatic GC is completely silent.** It prints nothing. To see what it has been doing,
 `(STATUS)` keeps a count of how many times it has run and how much the last run freed.
@@ -340,8 +347,8 @@ occupancy, or when the string table passes 80% of its own.
 `(CLEAN)` **does speak** — it prints the before and after — because the user typed it on
 purpose, and staying quiet would leave them without an answer.
 
-Four things are roots: `NIL`, `T`, the global environment, and **the evaluator's task stack**.
-That last one is what makes `(CLEAN)` safe in the middle of an evaluation; without it the GC
+The roots are `NIL`, `T`, the global environment, **the evaluator's task stack** and, during an
+evaluation, the value in flight. The task stack is what makes `(CLEAN)` safe in the middle of an evaluation; without it the GC
 took away the environment of the call in progress, and from then on **every** symbol came back
 unbound.
 
@@ -356,8 +363,8 @@ half done, collects garbage and returns to the prompt:
 | `ERR: sym/str table full` | symbol table (512) or string table (255) full |
 | `ERR: recursion too deep` | task stack (8,192) full |
 
-There is no collection *during* an evaluation, so a long loop can fill the heap with garbage: a
-tail loop stops at about 2,300 iterations. A `LOAD` is aborted and the message appears after
+`ERR: heap full` means that the live data does not fit: garbage is collected before giving up. A
+tail loop can run indefinitely. A `LOAD` is aborted and the message appears after
 `Load complete.`. A definition that does not fit leaves the previous one unchanged.
 
 ---
@@ -417,7 +424,7 @@ REPL are worth knowing:
    get `ERR: nested LOAD`. (The Next's reference claimed the opposite of that version.) `EVAL`
    does work inside a loaded file.
 
-The collector does run during a `LOAD`, between expressions, at the same 80% threshold.
+The collector runs during a `LOAD` exactly as at the prompt (§9).
 
 ---
 
@@ -531,7 +538,8 @@ level and each evaluator re-entry 713, measured: 3,097 of the 4,096 bytes at 6 l
 seventh and eighth level would run past the end.
 
 A LISP program's own recursion is **not** in this table: it lives in the task stack in Attic
-RAM, with 8192 entries. That is the whole point of the iterative evaluator.
+RAM, with 8192 entries: beyond that, `ERR: recursion too deep`. That is the whole point of the
+iterative evaluator.
 
 `(STATUS)` publishes all of them:
 
@@ -591,15 +599,15 @@ The classic mistake is using strings as test labels:
 
 ### Deep recursion
 
-It is cheap: it does not consume CPU stack. The real limit is the heap.
+It is cheap: it does not consume CPU stack. The limits are the task stack (§13) and the heap.
 
 ```lisp
 (DEFUN count (n) (IF (= n 0) 0 (+ 1 (count (- n 1)))))
 (count 500)   ; no problem
 ```
 
-What is expensive is accumulating structure: 32,768 cells go faster than you would think if
-every level builds lists.
+What is expensive is keeping structure alive: 32,768 cells go faster than you would think if
+every level builds lists that stay in use.
 
 ### Ordering symbols
 
