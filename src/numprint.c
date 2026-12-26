@@ -1,5 +1,6 @@
 #include "consola.h"
 #include "numprint.h"
+#include "petscii_display.h"
 
 void print_udec(unsigned long v) {
     char digits[11]; /* 32 bits sin signo caben en 10 digitos + margen */
@@ -88,7 +89,7 @@ void print_float_dec(float v, unsigned char decimales) {
     if ((bits.u & 0x7f800000UL) == 0x7f800000UL) {   /* sin esto, bucle sin fin */
         const char *s = (bits.u & 0x007fffffUL) ? "NAN"
                       : (bits.u & 0x80000000UL) ? "-INF" : "INF";
-        while (*s != '\0') con_putchar(*s++);
+        fputs_ascii(s);
         return;
     }
     if (v < 0.0f) {
@@ -109,6 +110,6 @@ void print_float_dec(float v, unsigned char decimales) {
         e++;
         fijo(1.0f, decimales, 0);
     }
-    con_putchar('E');
+    con_putchar(ascii_a_petscii_pantalla('E'));   /* sin convertir saldria 'e' */
     print_dec((long)e);
 }

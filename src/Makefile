@@ -170,7 +170,7 @@ commands.o: commands.c commands.h
 input.o: input.c input.h
 	$(CC) $(CFLAGS) input.c
 
-numprint.o: numprint.c numprint.h
+numprint.o: numprint.c numprint.h petscii_display.h
 	$(CC) $(CFLAGS) numprint.c
 
 consola.o: consola.c consola.h
