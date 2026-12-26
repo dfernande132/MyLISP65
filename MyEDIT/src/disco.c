@@ -4,11 +4,12 @@
 #include "formato.h"
 #include "mensajes.h"
 #include "plat.h"
+#include "revisa.h"
 #include "vista.h"
 
 #define BLOQUE 128
-static char buf[BLOQUE];
-static char aviso[PL_MSG + 1];
+#define buf rv_union                /* prestado: el corrector no lo usa entre revisiones */
+#define aviso v_aviso
 static char dos[NOMBRE_MAX + 8];        /* "@0:NOMBRE,S,W" */
 
 /* ---- nombres ----------------------------------------------------------- */

@@ -41,4 +41,8 @@ unsigned char rv_paso(void);
  * expresion que haya desde ahi. */
 void rv_empezar(pos_t p, unsigned int lin, unsigned char una);
 unsigned char rv_siguiente(void);   /* 0 cuando no queda nada que decir */
+
+/* La expresion que se esta uniendo. Solo se usa mientras se revisa: el resto del
+ * tiempo es un bufer de paso para disco.c y edit.c. */
+extern char rv_union[501];
 #endif

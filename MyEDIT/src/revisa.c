@@ -17,6 +17,8 @@ static unsigned char una_sola;
 /* De la expresion en curso (los pone el lector). */
 static pos_t exp_pos;
 static unsigned int exp_lin;
+char rv_linea[501], rv_union[501];     /* ver lisp/ram_alta.h */
+
 static unsigned char a_medias;      /* hay lineas acumuladas sin cerrar */
 static unsigned char comillas;      /* como en_cadena de entrada_multilinea.c */
 static unsigned char hay_comillas;  /* una linea con comillas impares */
@@ -327,7 +329,7 @@ static unsigned char tramo_rapido(void) {
         } else if (CIFRA(c)) {
             for (k = 1; q != fin && CIFRA((unsigned char) *q); q++)
                 if (++k > 9) return 0;
-            if (q == fin || *q == '/' || *q == '.') return 0;
+            if (q == fin || *q == '/' || *q == '.' || (*q | 0x20) == 'e') return 0;
         } else if (c != '-' && c != '+' && c != '*' && c != '=' && c != '/' && c != '<' && c != '>') {
             return 0;
         }

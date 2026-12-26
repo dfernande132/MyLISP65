@@ -4,4 +4,5 @@
  * lexer.c. traer_lisp.py comprueba que coinciden. */
 #define SYMLEN 15
 #define MAXSTRLEN 63
+int RealNoCabe(int inicio, int fin);     /* ../reales.c */
 #endif

@@ -1,4 +1,4 @@
-# MyEDIT 1.0 for the Commodore 64, the Commodore 128 and the MEGA65 — manual
+# MyEDIT 1.1 for the Commodore 64, the Commodore 128 and the MEGA65 — manual
 
 MyEDIT is a text editor for LISP programs. It is the companion of **MyLISP64**, **MyLISP128** and **MyLISP65**: you write and check a program here, then load it in the interpreter with `LOAD`. It is a separate program, so it does not take any memory from the interpreter.
 
@@ -21,7 +21,7 @@ RUN
 
 **MEGA65:** `RUN"MYEDIT"` also does both steps. The usual screen has 80 columns and 25 rows, and you do not have to set anything. If you prefer to see more lines, press ESC and then 5 in BASIC before you start the editor: it will use 80 columns and 50 rows.
 
-The top line shows the file name, a `*` if there are unsaved changes, and the line and column of the cursor. The bottom line shows messages. **F1** shows all the keys.
+The top line shows the file name, a `*` if there are unsaved changes, and the line and column of the cursor. The bottom line shows the version of the editor and the main keys, or a message. **F1** shows all the keys.
 
 ## Keys
 
@@ -79,7 +79,7 @@ F7 reads the program the way `LOAD` does, with the interpreter's own reading cod
 | `Missing ), before line 8` | The expression at the cursor is never closed. Line 8 begins with `(`, so the missing parenthesis is probably before it |
 | `Quote " not closed on this line` | A string must start and end on the same line |
 | `Extra text )` | Something is left over after the expression |
-| `LEX ERR: _` | MyLISP does not accept that character or number |
+| `LEX ERR: _` | MyLISP does not accept that character or number. `overflow`: the number is too large, for example `1.0E99` |
 | `Over 500 characters` | The expression is too long for MyLISP |
 | `Line over 499 characters` | The line is too long for MyLISP |
 | `Nested too deeply` | Too many levels |
@@ -91,7 +91,7 @@ If a `)` or a quote is missing, `LOAD` also skips the expressions that follow, u
 
 ## To MyLISP and back
 
-`←` `R` saves if needed, leaves the editor, and loads and runs `MYLISP64` (`MYLISP128` on the C128, `MYLISP65` on the MEGA65) from the same disk. In MyLISP, type the full name with its extension:
+`←` `R` saves if needed, leaves the editor, and loads and runs `MYLISP64` (`MYLISP128` on the C128, `MYLISP65` on the MEGA65) from the same disk. In MyLISP, load your program (the `.LSP` can be left out):
 
 ```lisp
 (LOAD "DEMO.LSP")

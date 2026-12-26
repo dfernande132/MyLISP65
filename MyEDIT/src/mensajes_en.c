@@ -1,9 +1,9 @@
 #include "mensajes.h"
 const char MSG_SIN_NOMBRE[] = "(no name)";
 #if defined MAQ_C128 || defined MAQ_MEGA65
-const char MSG_AYUDA_CORTA[] = "F1 help   ESC or _, letter: command";
+const char MSG_AYUDA_CORTA[] = "MyEDIT " VERSION "  F1 help  ESC, then a letter";
 #else
-const char MSG_AYUDA_CORTA[] = "F1 help   _ then a letter: command";
+const char MSG_AYUDA_CORTA[] = "MyEDIT " VERSION "  F1 help  _, then a letter";
 #endif
 const char MSG_PULSA_TECLA[] = "Press any key ";
 const char MSG_ORDEN[] = "Command: ";
@@ -51,7 +51,7 @@ const char MSG_QUOTE_SOLO[] = "Warning: nothing after '";
 const char MSG_NO_LISP[] = " is not on this disk";
 const char MSG_LEX_DESBORDAMIENTO[] = "overflow";
 const char MSG_AYUDA[] =
-    "MyEDIT 1.0 - LISP editor for MyLISP\n"
+    "MyEDIT " VERSION " - LISP editor for MyLISP\n"
     "\n"
     "Cursor keys     move\n"
     "HOME            start of line\n"

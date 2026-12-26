@@ -1,6 +1,7 @@
 #include <string.h>
 #include "edit.h"
 #include "plat.h"
+#include "revisa.h"
 
 pos_t ed_pos, ed_ini, ed_vpos;
 unsigned int ed_lin, ed_lineas, ed_vlin, ed_izq;
@@ -349,7 +350,7 @@ pos_t ed_ini_expresion(pos_t p) {
 /* Parentesis abiertos entre el comienzo de la expresion y 'hasta'. Cadenas y
  * comentarios acaban en el fin de linea, como al contar en el interprete. */
 #define PILA_MAX 64
-static pos_t pila[PILA_MAX];
+#define pila ((pos_t *) rv_union)   /* prestado, como en disco.c */
 static unsigned char pila_n;
 static unsigned char dentro;        /* '"' o ';' si 'hasta' cae ahi */
 

@@ -12,7 +12,7 @@ static const char *const texto[] = {
     MSG_LINEA_LARGA, MSG_PARADO, MSG_CADENA_CORTADA, MSG_SIMBOLO_CORTADO, MSG_QUOTE_SOLO
 };
 
-static char m[40];
+#define m v_aviso
 static unsigned int version;        /* texto y cursor del ultimo hallazgo */
 static pos_t donde;
 static unsigned char a_medias;      /* rv_siguiente() puede continuar */
@@ -27,6 +27,7 @@ unsigned char rv_paso(void) {
 
 static const char *busca(const char *nada) {
     unsigned char n;
+    const char *d;
 
     v_progreso(MSG_REVISANDO, "");
     a_medias = rv_siguiente();
@@ -36,9 +37,9 @@ static const char *busca(const char *nada) {
         a_medias = 0;
         return m;
     }
-    n = (unsigned char) strlen(m);
-    strncpy(m + n, rv_dato, sizeof m - 1 - n);      /* los datos largos, cortados */
-    m[sizeof m - 1] = '\0';
+    n = (unsigned char) strlen(m);                  /* los datos largos, cortados */
+    for (d = rv_dato; *d && n < sizeof v_aviso - 1; ) m[n++] = *d++;
+    m[n] = '\0';
     if (rv_pista) {
         strcat(m, MSG_PISTA);
         *v_numero(m + strlen(m), rv_pista) = '\0';

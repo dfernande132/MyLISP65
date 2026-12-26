@@ -12,7 +12,7 @@ convenience, strict lexical scope, and type safety over silent coercion.
 **The CAS written for MyLISP runs on MyLISP65 without changes.** `examples/` includes CAS 2.0,
 exactly as published in [MyLISP-CAS](https://github.com/dfernande132/MyLISP-CAS).
 
-![MyLISP65 running on a MEGA65](screenshots/v1_5.png)
+![MyLISP65 running on a MEGA65](screenshots/v1_8.png)
 
 ---
 
@@ -56,7 +56,7 @@ only parsed once the parentheses balance.
 
 ## MyEDIT, the editor
 
-The disk also carries **MyEDIT 1.0**, a text editor for LISP programs. It is a separate program:
+The disk also carries **MyEDIT 1.1**, a text editor for LISP programs. It is a separate program:
 it takes no memory from the interpreter. It checks a program with the interpreter's own reading
 code, and `←` `R` saves and runs MyLISP65.
 
@@ -66,6 +66,8 @@ RUN"MYEDIT"
 
 `MYEDIT-ES` is the same editor with Spanish messages. To come back from MyLISP65, type `BYE` and
 then `RUN"MYEDIT"`. Keys and commands are in the [MyEDIT manual](MyEDIT/docs/MANUAL.md).
+
+![MyEDIT with DEMO.LSP loaded](screenshots/myedit.png)
 
 ---
 
@@ -178,7 +180,7 @@ parts that turned out to contradict the older documentation.
 
 **v1.8** — an editor on the disk, and a faster interpreter.
 
-- **MyEDIT 1.0**, a text editor for LISP programs, is on the disk and its sources are in `MyEDIT/`.
+- **MyEDIT 1.1**, a text editor for LISP programs, is on the disk and its sources are in `MyEDIT/`.
 - The garbage collector now also runs during an evaluation. Long loops and programs that build a
   lot of temporary data no longer stop with `ERR: heap full`.
 - Faster: global names are found through a table instead of a search, argument lists are no longer

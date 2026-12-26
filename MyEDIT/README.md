@@ -1,6 +1,6 @@
 # MyEDIT
 
-A LISP editor that accompanies MyLISP. Version 1.0, for the Commodore 64, the Commodore 128 and the MEGA65. This copy holds the files for the computer of this repository.
+A LISP editor that accompanies MyLISP. Version 1.1, for the Commodore 64, the Commodore 128 and the MEGA65. This copy holds the files for the computer of this repository.
 
 - [Manual](docs/MANUAL.md) · [Manual en español](docs/MANUAL.es.md)
 - `dist/`: the program in English and Spanish (`myedit64.prg`, `myedit64_es.prg`; `myedit128...` for the C128, `myedit65...` for the MEGA65), and a disk with both and an example

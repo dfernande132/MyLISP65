@@ -6,7 +6,7 @@ import os, re, subprocess, sys
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(RAIZ, 'src')
-COMUN = ['main.c', 'vista.c', 'edit.c', 'formato.c', 'disco.c', 'corrige.c', 'revisa.c',
+COMUN = ['main.c', 'vista.c', 'edit.c', 'formato.c', 'disco.c', 'corrige.c', 'revisa.c', 'reales.c',
          'lisp/lexer.c', 'lisp/parentesis.c', 'lisp/entrada_multilinea.c']
 # port: destino de Calypsi, fuentes propias, mapa de memoria, PRG y opciones
 PORTS = {
@@ -34,7 +34,7 @@ def main():
     for f in COMUN + ['mensajes_%s.c' % idioma] + propios:
         o = os.path.join(obj, os.path.splitext(os.path.basename(f))[0] + '.o')
         if f.endswith('.c'):
-            orden = ['cc6502', '--target=' + target, '-O2', '--force-switch', 'if-else'] + (['-D', 'IDIOMA_ES'] if idioma == 'es' else []) + opciones[:2]
+            orden = ['cc6502', '--target=' + target, '-O2', '--force-switch', 'if-else', '-D', 'BUFFERS_ALTOS'] + (['-D', 'IDIOMA_ES'] if idioma == 'es' else []) + opciones[:2]
         else:
             orden = ['as6502', '--target=' + target] + (opciones if 'pantalla' in f else [])
         subprocess.check_call(orden + ['-o', o, os.path.join(SRC, f)], cwd=obj)

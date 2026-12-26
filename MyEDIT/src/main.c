@@ -29,10 +29,10 @@ static void disco(const char *s) {
 static void ir_a_linea(void) {
     char s[6];
     const char *p = s;
-    unsigned long n = 0;
+    unsigned int n = 0;
     if (!v_pide(MSG_LINEA, s, 5)) return;
-    for (; *p >= '0' && *p <= '9'; p++) n = n * 10 + (unsigned long) (*p - '0');
-    if (n) ed_va_linea(n > 60000UL ? 60000U : (unsigned int) n - 1);
+    for (; *p >= '0' && *p <= '9'; p++) n = n > 6000 ? 60000U : n * 10 + (unsigned int) (*p - '0');
+    if (n) ed_va_linea(n - 1);
 }
 
 static void buscar(void) {
@@ -47,7 +47,6 @@ static void buscar(void) {
 static unsigned char lanzar;
 
 static unsigned char a_lisp(void) {
-    static char m[40];
     const char *q;
 
     if (ed_cambiado) {
@@ -56,9 +55,9 @@ static unsigned char a_lisp(void) {
     }
     if (!d_existe(pl_lisp, &q)) {
         if (q[0] == '6' && q[1] == '2') {
-            strcpy(m, pl_lisp);
-            strcat(m, MSG_NO_LISP);
-            q = m;
+            strcpy(v_aviso, pl_lisp);
+            strcat(v_aviso, MSG_NO_LISP);
+            q = v_aviso;
         }
         avisa(q);
         return 0;
@@ -70,9 +69,16 @@ static void corrige(const char *s) {
     if (s) avisa(s);
 }
 
+static unsigned char tecla(unsigned char c);
+
+/* Letras que hacen lo mismo que una tecla. */
+static const unsigned char igual[] = {
+    'h', T_HOME, 'e', T_CLR, 'u', T_F2, 'd', T_F4, 'l', T_F3, 's', T_F5, 'c', T_F7
+};
+
 /* Devuelve 1 para salir. */
 static unsigned char orden(void) {
-    unsigned char c;
+    unsigned char c, i;
 
     v_mensaje(MSG_ORDEN, E_MENSAJE);
     c = pl_tecla();
@@ -80,13 +86,11 @@ static unsigned char orden(void) {
     if (c == T_ORDEN || c == T_ESC || c == T_STOP) return 0;
     c = fm_tecla(c);
     if (c >= 'A' && c <= 'Z') c += 32;
+    for (i = 0; i < sizeof igual; i += 2)
+        if (c == igual[i]) return tecla(igual[i + 1]);
     switch (c) {
     case 't': ed_inicio(); break;
     case 'b': ed_fin(); break;
-    case 'h': ed_inicio_linea(); break;
-    case 'e': ed_fin_linea(); break;
-    case 'u': ed_pagina_arriba(); break;
-    case 'd': ed_pagina_abajo(); break;
     case 'k': if (!ed_corta()) avisa(MSG_CLIP_LLENO); break;
     case 'y': if (!ed_copia()) avisa(MSG_CLIP_LLENO); break;
     case 'p': if (!ed_pega()) avisa(MSG_LLENO); break;
@@ -102,10 +106,7 @@ static unsigned char orden(void) {
         break;
     case 'q':
         return !ed_cambiado || v_confirma(MSG_DESCARTAR);
-    case 'l': disco(d_carga()); break;
-    case 's': disco(d_guarda(0)); break;
     case 'a': disco(d_guarda(1)); break;
-    case 'c': corrige(c_todo()); break;
     case 'x': corrige(c_expresion()); break;
     case 'r': return a_lisp();
     default: avisa(MSG_ORDEN_NO);

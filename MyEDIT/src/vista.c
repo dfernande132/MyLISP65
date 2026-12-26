@@ -7,6 +7,7 @@
 
 #define ANCHO_MAX 80
 char v_nombre[NOMBRE_MAX + 1];
+char v_aviso[40];
 static char lin[ANCHO_MAX + 1];
 static unsigned char est[ANCHO_MAX];
 

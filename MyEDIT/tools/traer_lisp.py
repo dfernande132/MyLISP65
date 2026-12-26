@@ -6,7 +6,9 @@ lea igual que LOAD.
 
 carpeta: fuentes del interprete (por omision ../MyLISP64/port64).
 Unico cambio al copiar: se quita SValRealRange, el valor de los numeros con
-decimales, que arrastra 2,2 KB de coma flotante y el corrector no usa.
+decimales, que arrastra 2,2 KB de coma flotante y el corrector no usa. En C64 y
+MEGA65 era void; ahora es int y devuelve -1 si el numero no cabe: eso lo dice
+RealNoCabe (../reales.c), sin calcular el valor.
 """
 import os, re, sys
 
@@ -27,8 +29,9 @@ def corta(s, ini, fin):
 
 def genera(org):
     lex = lee(os.path.join(org, 'lexer.c'))
-    a, b = corta(lex, 'static void SValRealRange', 'void NextToken(void) {')
-    lex = lex[:a] + '#define SValRealRange(a, b, c) ((void) 0)   /* MyEDIT: ver traer_lisp.py */\n\n' + lex[b:]
+    tipo, valor = ('int', 'RealNoCabe(a, b)') if 'static int SValRealRange' in lex else ('void', '((void) 0)')
+    a, b = corta(lex, 'static %s SValRealRange' % tipo, 'void NextToken(void) {')
+    lex = lex[:a] + '#define SValRealRange(a, b, c) %s   /* MyEDIT: ver traer_lisp.py */\n\n' % valor + lex[b:]
     par = lee(os.path.join(org, 'parser.c'))
     a = corta(par, 'int ContarParentesis(', '{')[0]
     m = re.search(r'^\}', par[a:], re.M)

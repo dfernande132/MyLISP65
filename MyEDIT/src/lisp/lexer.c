@@ -76,9 +76,20 @@ static int SValIntRange(int start, int end, long *result) {
     return 0;
 }
 
-/* SValReal: convierte [start, end) de Line a float. No detecta overflow
-   (se confia en el rango de float). */
-#define SValRealRange(a, b, c) ((void) 0)   /* MyEDIT: ver traer_lisp.py */
+/* Hay exponente en Pos si es E, con signo opcional y al menos una cifra. */
+static int HayExponente(void) {
+    int i = Pos;
+
+    if (i > Len || (Line[i - 1] != 'E' && Line[i - 1] != 'e')) return 0;
+    i++;
+    if (i <= Len && (Line[i - 1] == '+' || Line[i - 1] == '-')) i++;
+    return i <= Len && IsDigitC(Line[i - 1]);
+}
+
+/* SValReal: convierte [start, end) de Line a float: [-]cifras[.cifras][Ee[+-]cifras].
+ * Se guardan 9 cifras significativas en un entero y el resto va al exponente.
+ * Devuelve -1 si no cabe en un float. */
+#define SValRealRange(a, b, c) RealNoCabe(a, b)   /* MyEDIT: ver traer_lisp.py */
 
 void NextToken(void) {
     static int start, fstart;
@@ -204,6 +215,29 @@ void NextToken(void) {
         fstart = negative ? Pos - 1 : Pos;
         while (Pos <= Len && IsDigitC(CurChar())) Pos++;
 
+        if (Pos <= Len && (CurChar() == '.' || HayExponente())) {
+            if (CurChar() == '.') {
+                if (Pos + 1 > Len || !IsDigitC(Line[Pos])) {
+                    LastType = TOK_ERROR;
+                    strcpy(LastText, "FLT?");
+                    return;
+                }
+                Pos++;
+                while (Pos <= Len && IsDigitC(CurChar())) Pos++;
+            }
+            if (HayExponente()) {
+                Pos += 2;       /* E y el signo o la primera cifra */
+                while (Pos <= Len && IsDigitC(CurChar())) Pos++;
+            }
+            if (SValRealRange(fstart, Pos, &LastFloat) == -1) {
+                LastType = TOK_ERROR;
+                strcpy(LastText, MSG_LEX_DESBORDAMIENTO);
+                return;
+            }
+            LastType = TOK_FLOAT;
+            return;
+        }
+
         errcode = SValIntRange(start, Pos, &numpart);
         if (errcode == -1) {
             LastType = TOK_ERROR;
@@ -235,17 +269,6 @@ void NextToken(void) {
             LastType   = TOK_RAT;
             LastRatNum = numpart;
             LastRatDen = denpart;
-            return;
-        } else if (Pos <= Len && CurChar() == '.') {
-            if (Pos + 1 > Len || !IsDigitC(Line[Pos])) {
-                LastType = TOK_ERROR;
-                strcpy(LastText, "FLT?");
-                return;
-            }
-            Pos++;
-            while (Pos <= Len && IsDigitC(CurChar())) Pos++;
-            SValRealRange(fstart, Pos, &LastFloat);
-            LastType = TOK_FLOAT;
             return;
         } else {
             LastType = TOK_INT;

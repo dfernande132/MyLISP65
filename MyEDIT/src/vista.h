@@ -36,4 +36,7 @@ void v_ayuda(void);
 /* Estilo de cada caracter de un trozo de linea; *estado empieza en 0 al
  * principio de la linea y se conserva entre trozos. */
 void v_colorea(const char *s, unsigned char *estilo, unsigned char n, unsigned char *estado);
+
+/* Para componer un aviso; vale hasta que se ensena. */
+extern char v_aviso[40];
 #endif

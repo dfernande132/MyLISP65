@@ -2,6 +2,7 @@
 #define MENSAJES_H
 /* Textos de pantalla, en ASCII: mensajes_en.c o mensajes_es.c. Los de una
  * linea, hasta 39 caracteres; los de la ayuda, 23 lineas. */
+#define VERSION "1.1"
 extern const char MSG_SIN_NOMBRE[], MSG_AYUDA_CORTA[], MSG_AYUDA[], MSG_PULSA_TECLA[];
 extern const char MSG_ORDEN[], MSG_ORDEN_NO[], MSG_LLENO[], MSG_CLIP_LLENO[];
 extern const char MSG_LINEA[], MSG_BUSCAR[], MSG_NO_ESTA[], MSG_SIN_PAREJA[], MSG_DESCARTAR[];

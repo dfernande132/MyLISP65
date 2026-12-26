@@ -1,4 +1,4 @@
-# MyEDIT 1.0 para Commodore 64, Commodore 128 y MEGA65 — manual
+# MyEDIT 1.1 para Commodore 64, Commodore 128 y MEGA65 — manual
 
 MyEDIT es un editor de texto para programas en LISP. Acompaña a **MyLISP64**, **MyLISP128** y **MyLISP65**: aquí escribes y revisas el programa, y luego lo cargas en el intérprete con `LOAD`. Es un programa aparte, así que no le quita memoria al intérprete.
 
@@ -21,7 +21,7 @@ RUN
 
 **MEGA65:** `RUN"MYEDIT-ES"` también hace los dos pasos. La pantalla normal es de 80 columnas y 25 filas, y no hay que preparar nada. Si prefieres ver más líneas, pulsa ESC y luego 5 en BASIC antes de arrancar el editor: usará 80 columnas y 50 filas.
 
-La línea de arriba enseña el nombre del fichero, un `*` si hay cambios sin guardar, y la línea y la columna del cursor. En la de abajo salen los mensajes. **F1** enseña todas las teclas.
+La línea de arriba enseña el nombre del fichero, un `*` si hay cambios sin guardar, y la línea y la columna del cursor. En la de abajo salen la versión del editor y las teclas principales, o un mensaje. **F1** enseña todas las teclas.
 
 ## Teclas
 
@@ -79,7 +79,7 @@ F7 lee el programa como lo hace `LOAD`, con el mismo código de lectura del int�
 | `Falta ), antes de linea 8` | La expresión del cursor no se cierra. La línea 8 empieza por `(`, así que lo más probable es que falte antes |
 | `Comillas sin cerrar en esta linea` | Una cadena tiene que empezar y acabar en la misma línea |
 | `Sobra texto )` | Queda algo detrás de la expresión |
-| `LEX ERR: _` | MyLISP no admite ese carácter o ese número |
+| `LEX ERR: _` | MyLISP no admite ese carácter o ese número. `DESBORDAMIENTO`: el número es demasiado grande, por ejemplo `1.0E99` |
 | `Mas de 500 letras` | La expresión es demasiado larga para MyLISP |
 | `Linea de mas de 499 caracteres` | La línea es demasiado larga para MyLISP |
 | `Demasiado anidada` | Demasiados niveles |
@@ -91,7 +91,7 @@ Si falta un `)` o unas comillas, `LOAD` se salta también las expresiones que si
 
 ## A MyLISP y vuelta
 
-`←` `R` guarda si hace falta, sale del editor, y carga y arranca `MYLISP64` (`MYLISP128` en C128, `MYLISP65` en MEGA65) del mismo disco. En MyLISP escribe el nombre completo, con su extensión:
+`←` `R` guarda si hace falta, sale del editor, y carga y arranca `MYLISP64` (`MYLISP128` en C128, `MYLISP65` en MEGA65) del mismo disco. En MyLISP, carga tu programa (el `.LSP` se puede omitir):
 
 ```lisp
 (LOAD "DEMO.LSP")
